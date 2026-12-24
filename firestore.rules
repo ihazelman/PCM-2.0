@@ -1,0 +1,30 @@
+rules_version = '2';
+// PCM 2.1 — publicar em: Console do Firebase > Firestore Database > Regras
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function role() {
+      return get(/databases/$(database)/documents/pcm_users/$(request.auth.uid)).data.role;
+    }
+    function isAdmin()  { return request.auth != null && role() == 'admin'; }
+    function isEditor() { return request.auth != null && role() in ['admin', 'supervisor']; }
+    function isMember() { return request.auth != null && role() in ['admin', 'supervisor', 'user']; }
+
+    match /pcm_users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      // Todo cadastro novo nasce pendente; só um administrador libera
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['email', 'name', 'role'])
+                    && request.resource.data.role == 'pending'
+                    && request.resource.data.email == request.auth.token.email;
+      allow update: if isAdmin() && request.auth.uid != uid;
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    match /pcm_data/{docId} {
+      allow read: if isMember();
+      allow create, update: if docId == 'pcm_workspaces' ? isAdmin() : isEditor();
+      allow delete: if docId != 'pcm_workspaces' && isAdmin();
+    }
+  }
+}

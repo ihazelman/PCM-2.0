@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2.1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<title>PCM — Acesso</title>
+<script src="js/common.js?v=2.1"></script>
+<title>PCM 2.1 — Acesso</title>
 <style>
 body {
   background: linear-gradient(135deg, #001f6b 0%, #003087 55%, #004aad 100%);
@@ -156,28 +157,29 @@ body {
       <div class="login-msg" id="register-msg"></div>
     </div>
 
-    <div class="login-footer">PCM v2.0 &nbsp;·&nbsp; SLB OneSubsea</div>
+    <div class="login-footer">PCM v2.1 &nbsp;·&nbsp; SLB OneSubsea</div>
   </div>
 
 </div>
 
 <script>
 // ── Firebase ──────────────────────────────────────────────────────────────
-const _CFG = {
-  apiKey: "AIzaSyCU_2HPubm_C7o3QrsGLvLKsh2FaZZFOXo",
-  authDomain: "pcm-2-0.firebaseapp.com",
-  projectId: "pcm-2-0",
-  storageBucket: "pcm-2-0.firebasestorage.app",
-  messagingSenderId: "541983140468",
-  appId: "1:541983140468:web:8ff0c46c73ecb5e8823f21"
-};
-if (!firebase.apps.length) firebase.initializeApp(_CFG);
+if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
 const _auth = firebase.auth();
 const _db   = firebase.firestore();
 
 // Redirect se já logado (flag evita redirect durante o cadastro)
 let _registering = false;
 _auth.onAuthStateChanged(user => { if (user && !_registering) location.href = 'home.html'; });
+
+// Aviso quando a Home recusa o acesso
+const MOTIVOS = {
+  pendente:  'Seu cadastro aguarda aprovação de um administrador.',
+  bloqueado: 'Seu acesso está bloqueado. Procure um administrador.',
+  conexao:   'Não foi possível verificar seu perfil. Confira a conexão e tente novamente.',
+};
+const _motivo = MOTIVOS[new URLSearchParams(location.search).get('motivo')];
+if (_motivo) showMsg('login-msg', _motivo, 'error');
 
 // ── Tabs ──────────────────────────────────────────────────────────────────
 function switchTab(tab){
@@ -216,16 +218,7 @@ async function doLogin(){
   const btn = document.getElementById('btn-login');
   btn.disabled = true; btn.textContent = '...';
   try {
-    const cred = await _auth.signInWithEmailAndPassword(email, pass);
-    const snap = await _db.collection('pcm_users').doc(cred.user.uid).get();
-    const profile = snap.exists ? snap.data() : { name: email, role: 'user', email };
-    sessionStorage.setItem('pcm_session', JSON.stringify({
-      email: profile.email || email,
-      name:  profile.name  || email,
-      role:  profile.role  || 'user',
-      uid:   cred.user.uid
-    }));
-    location.href = 'home.html';
+    await _auth.signInWithEmailAndPassword(email, pass); // o redirecionamento e a leitura do perfil ficam com a Home
   } catch(e) {
     btn.disabled = false; btn.textContent = 'Entrar';
     const AUTH_ERRS = ['auth/user-not-found','auth/wrong-password','auth/invalid-credential','auth/invalid-email'];
@@ -247,21 +240,16 @@ async function doRegister(){
   if(btn){ btn.disabled = true; btn.textContent = '...'; }
   _registering = true;
   try {
-    console.log('[1] Iniciando cadastro para:', email);
     const cred = await _auth.createUserWithEmailAndPassword(email, pass);
-    console.log('[2] Conta criada no Auth. UID:', cred.user.uid);
-    const adminSnap = await _db.collection('pcm_users').where('role','==','admin').limit(1).get();
-    console.log('[3] Admin query OK. empty:', adminSnap.empty);
-    const role = adminSnap.empty ? 'admin' : 'user';
-    await _db.collection('pcm_users').doc(cred.user.uid).set({ email, name, role });
-    console.log('[4] Perfil salvo no Firestore. role:', role);
-    sessionStorage.setItem('pcm_session', JSON.stringify({ email, name, role, uid: cred.user.uid }));
-    showMsg('register-msg','Conta criada! Redirecionando...','success');
-    setTimeout(() => location.href = 'home.html', 900);
+    await _db.collection('pcm_users').doc(cred.user.uid).set({ email, name, role: 'pending' });
+    await _auth.signOut();
+    _registering = false;
+    if(btn){ btn.disabled = false; btn.textContent = 'Criar conta'; }
+    showMsg('register-msg','Conta criada! Aguarde a aprovação de um administrador para entrar.','success');
   } catch(e) {
     _registering = false;
     if(btn){ btn.disabled = false; btn.textContent = 'Criar conta'; }
-    console.error('Erro no cadastro — code:', e.code, '| message:', e.message, '| full:', e);
+    console.error('Erro no cadastro:', e);
     const msg = e.code === 'auth/email-already-in-use' ? 'E-mail já cadastrado.'
               : e.code === 'auth/weak-password'         ? 'Senha muito fraca (mínimo 6 caracteres).'
               : `Erro ao criar conta: ${e.code || e.message}`;

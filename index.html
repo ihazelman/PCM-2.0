@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2.1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<title></title>
+<script src="js/common.js?v=2.1"></script>
+<title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
 body.role-user .btn-edit,
@@ -15,6 +16,8 @@ body.role-user .btn-del,
 body.role-user .btn-des,
 body.role-user .btn-transb,
 body.role-user .btn-manage-items { display: none !important; }
+
+body.role-user .btn-write { display: none !important; }
 
 body.role-user .cfg-input { pointer-events: none; opacity: .55; background: var(--bg); cursor: default; }
 body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
@@ -25,10 +28,19 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
   letter-spacing: .06em; text-transform: uppercase;
   padding: 2px 9px; border-radius: 20px; margin-left: 6px; vertical-align: middle;
 }
+.sync-badge {
+  font-family: var(--font-ui); font-size: 11px; font-weight: 600; white-space: nowrap;
+  padding: 3px 10px; border-radius: 20px; margin-right: 10px;
+  background: #fef3c7; color: #92400e;
+}
+.sync-badge.ok    { background: #d1fae5; color: #065f46; }
+.sync-badge.error { background: #fee2e2; color: #b91c1c; }
 .role-pill-admin      { background: #ede9fe; color: #7c3aed; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
-</style></head>
+</style>
+<link rel="stylesheet" href="css/theme.css?v=2.1">
+</head>
 <body class="app-layout">
 
 <div class="toast" id="toast"></div>
@@ -81,94 +93,93 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
     <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
-    <div class="logo-wrap">
-      <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg"
-           alt="SLB OneSubsea"
-           onerror="this.onerror=null;this.src='';this.parentNode.innerHTML='<span style=\'font-size:18px;font-weight:800;color:#fff;letter-spacing:-.02em;\'>SLB <span style=\'color:#FF6B00\'>OneSubsea</span></span>'"
-           >
-    </div>
+    <div class="logo-wrap"><img src="img/logo.png" alt="SLB OneSubsea"></div>
     <div class="header-divider"></div>
     <div class="header-text">
-      <h1>PLANEJAMENTO E CONTROLE DE MATERIAIS OFFSHORE</h1>
+      <h1 title="Planejamento e Controle de Materiais Offshore">CONTROLE DE MATERIAIS</h1>
     </div>
     <span id="todayBadge" class="today-badge"></span>
   </div>
   <div class="header-right">
+    <span class="sync-badge" id="sync-badge" role="status">Carregando…</span>
     <span class="header-user" id="header-user"></span>
+    <button class="btn btn-orange" onclick="exportExcelCompleto()" title="Exportar relatório completo em Excel"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>Exportar Excel</button>
+    <button class="theme-btn" type="button" onclick="toggleTheme()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro"><svg class="ic moon" width="18" height="18" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ic sun" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </div>
+  <svg class="header-tab" viewBox="0 0 151 27" aria-hidden="true"><path d="M0 0H151V24H50C34 24 30 1.5 14 1.5H0Z"/><path d="M0 1.5H14C30 1.5 34 24.5 50 24.5H151"/><text x="78" y="16">V 2.1</text></svg>
 </header>
-
-<!-- CONFIG PANEL -->
-<div class="config-panel" id="configPanel">
-  <div class="cfg-field"><div class="cfg-label">Sonda</div><input class="cfg-input" id="c-sonda" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">Poço</div><input class="cfg-input" id="c-poco" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">Operação</div><input class="cfg-input" id="c-op" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">TAG</div><input class="cfg-input" id="c-tag" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">Líder</div><input class="cfg-input" id="c-sup" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field wide"><div class="cfg-label">Equipe de Conferência</div><input class="cfg-input" id="c-equipe" placeholder="—" oninput="saveConfig()"></div>
-</div>
 
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
 
 <div class="page-body">
 
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" aria-label="Seções">
+<nav class="sidebar-nav">
 
   <div class="sidebar-home">
     <a href="home.html" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
-      HOME
+      Home
     </a>
   </div>
 
   <div class="sidebar-top-items">
-    <div class="sidebar-item active" onclick="switchTab('dpr',this)" data-tab="dpr">
+    <button type="button" class="sidebar-item active" onclick="switchTab('dpr',this)" data-tab="dpr">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      MATERIAL DPR
-    </div>
-    <div class="sidebar-item" onclick="switchTab('contentor',this)" data-tab="contentor">
+      Material DPR
+      <span class="nav-badge" id="nav-dpr"></span>
+    </button>
+    <button type="button" class="sidebar-item" onclick="switchTab('contentor',this)" data-tab="contentor">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-      CONTENTOR / SKID
-    </div>
+      Contentor / Skid
+      <span class="nav-badge" id="nav-contentor"></span>
+    </button>
   </div>
 
   <div class="sidebar-section open" id="sidebar-sec-oficina">
-    <div class="sidebar-section-header" onclick="toggleSection('oficina')">
+    <button type="button" class="sidebar-section-header" onclick="toggleSection('oficina')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      <span>Conteiner Oficina</span>
+      <span>Contêiner oficina</span>
       <svg class="sidebar-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-    </div>
+    </button>
     <div class="sidebar-section-items" id="sidebar-items-oficina">
-      <div class="sidebar-item" onclick="switchTab('mangueiras',this)" data-tab="mangueiras">
+      <button type="button" class="sidebar-item" onclick="switchTab('mangueiras',this)" data-tab="mangueiras">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 8-8"/><path d="M20 12a8 8 0 0 1-8 8"/><path d="M12 4v4m0 8v4"/></svg>
         Mangueiras
-      </div>
-      <div class="sidebar-item" onclick="switchTab('sobressalentes',this)" data-tab="sobressalentes">
+        <span class="nav-badge" id="nav-mangueiras"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('sobressalentes',this)" data-tab="sobressalentes">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
         Sobressalentes
-      </div>
-      <div class="sidebar-item" onclick="switchTab('consumiveis',this)" data-tab="consumiveis">
+        <span class="nav-badge" id="nav-sobressalentes"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('consumiveis',this)" data-tab="consumiveis">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><path d="M3 8h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M10 12h4"/></svg>
         Consumíveis
-      </div>
-      <div class="sidebar-item" onclick="switchTab('ferrmanual',this)" data-tab="ferrmanual">
+        <span class="nav-badge" id="nav-consumiveis"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('ferrmanual',this)" data-tab="ferrmanual">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
         Ferramentas Manuais
-      </div>
-      <div class="sidebar-item" onclick="switchTab('quimicos',this)" data-tab="quimicos">
+        <span class="nav-badge" id="nav-ferrmanual"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('quimicos',this)" data-tab="quimicos">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v11l-4 7h14l-4-7V3"/><path d="M6 3h12"/></svg>
         Ferramentas Especiais
-      </div>
+        <span class="nav-badge" id="nav-quimicos"></span>
+    </button>
     </div>
   </div>
 
   <div class="sidebar-top-items">
-    <div class="sidebar-item sidebar-item-loadout" onclick="switchTab('loadout',this)" data-tab="loadout">
+    <button type="button" class="sidebar-item sidebar-item-loadout" onclick="switchTab('loadout',this)" data-tab="loadout">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       Load Out
-    </div>
+      <span class="nav-badge" id="nav-loadout"></span>
+    </button>
   </div>
 
+</nav>
   <div class="sidebar-actions">
     <button class="sidebar-action-btn" onclick="exportBackupJSON()" title="Baixar backup completo em JSON">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -179,52 +190,74 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       Restaurar
     </button>
     <input type="file" id="restore-input" accept=".json" class="input-hidden" onchange="importBackupJSON(event)">
-    <button class="sidebar-action-btn sidebar-action-excel" onclick="exportExcelCompleto()" title="Exportar relatório completo em Excel">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="8 13 12 17 16 13"/><line x1="12" y1="17" x2="12" y2="9"/></svg>
-      Exportar Excel
-    </button>
-  </div>
-
-  <div class="sidebar-footer">
-    <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg" alt="SLB OneSubsea">
-    <div class="sidebar-footer-dev">
-      <a href="mailto:ivieira5@slb.com">ivieira5@slb.com</a>
-    </div>
   </div>
 
 </aside>
 
 <main class="main-content">
+  <section class="hero" aria-label="Resumo">
+    <div class="hero-main">
+      <span class="hero-ic"><svg class="ic" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+      <div style="min-width:0">
+        <div class="hero-title">Material a bordo</div>
+        <div class="hero-sub"><span id="hero-sub"></span></div>
+        <span class="hero-pill" id="hero-pill"></span>
+      </div>
+    </div>
+    <div class="hero-prog">
+      <div class="hero-prog-top"><span>Validade END em dia</span><b id="hero-pct">—</b></div>
+      <div class="prog"><div class="prog-bar" id="hero-bar"></div></div>
+      <div class="hero-hint" id="hero-hint"></div>
+    </div>
+  </section>
+
   <div class="kpi-row">
-    <div class="kpi k-total" onclick="filterByStatus('all')" id="kpi-all">
-      <div class="kpi-label">Total de Itens</div>
-      <div class="kpi-value" id="kpi-total-val">—</div>
-      <div class="kpi-desc">Material DPR</div>
-    </div>
-    <div class="kpi k-expired" onclick="filterByStatus('expired')" id="kpi-expired">
-      <div class="kpi-label">Vencidos END</div>
-      <div class="kpi-value" id="kpi-expired-val">—</div>
-      <div class="kpi-desc">Dias negativos</div>
-    </div>
-    <div class="kpi k-warning" onclick="filterByStatus('warning')" id="kpi-warning">
-      <div class="kpi-label">Atenção (≤ 60 dias)</div>
-      <div class="kpi-value" id="kpi-warning-val">—</div>
-      <div class="kpi-desc">Próximo do vencimento</div>
-    </div>
-    <div class="kpi k-ok" onclick="filterByStatus('ok')" id="kpi-ok">
-      <div class="kpi-label">Válidos END</div>
-      <div class="kpi-value" id="kpi-ok-val">—</div>
-      <div class="kpi-desc">> 60 dias restantes</div>
-    </div>
-    <div class="kpi k-no-date" onclick="filterByStatus('nd')" id="kpi-nd">
-      <div class="kpi-label">Sem Validade</div>
-      <div class="kpi-value" id="kpi-nd-val">—</div>
-      <div class="kpi-desc">Data não informada</div>
-    </div>
+    <button type="button" class="kpi k-total" onclick="filterByStatus('all')" id="kpi-all">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+      <span class="kpi-value" id="kpi-total-val">—</span>
+      <span class="kpi-label">Total de itens</span>
+      <span class="kpi-desc">Material DPR</span>
+    </button>
+    <button type="button" class="kpi k-expired" onclick="filterByStatus('expired')" id="kpi-expired">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+      <span class="kpi-value" id="kpi-expired-val">—</span>
+      <span class="kpi-label">Vencidos</span>
+      <span class="kpi-desc">Validade END</span>
+    </button>
+    <button type="button" class="kpi k-warning" onclick="filterByStatus('warning')" id="kpi-warning">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span class="kpi-value" id="kpi-warning-val">—</span>
+      <span class="kpi-label">Atenção</span>
+      <span class="kpi-desc">Vencem em até 60 dias</span>
+    </button>
+    <button type="button" class="kpi k-ok" onclick="filterByStatus('ok')" id="kpi-ok">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg></span>
+      <span class="kpi-value" id="kpi-ok-val">—</span>
+      <span class="kpi-label">Válidos</span>
+      <span class="kpi-desc">Mais de 60 dias</span>
+    </button>
+    <button type="button" class="kpi k-no-date" onclick="filterByStatus('nd')" id="kpi-nd">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+      <span class="kpi-value" id="kpi-nd-val">—</span>
+      <span class="kpi-label">Sem validade</span>
+      <span class="kpi-desc">Data não informada</span>
+    </button>
   </div>
 
+  <details class="card" id="cfg-card">
+    <summary class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Identificação da operação<svg class="ic sidebar-chevron" width="18" height="18" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="config-panel" id="configPanel">
+      <div class="cfg-field"><div class="cfg-label">Sonda</div><input class="cfg-input" id="c-sonda" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">Poço</div><input class="cfg-input" id="c-poco" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">Operação</div><input class="cfg-input" id="c-op" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">TAG</div><input class="cfg-input" id="c-tag" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">Líder</div><input class="cfg-input" id="c-sup" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field wide"><div class="cfg-label">Equipe de Conferência</div><input class="cfg-input" id="c-equipe" placeholder="—" oninput="saveConfig()"></div>
+    </div>
+  </details>
 
   <div class="tab-content" id="tab-contentor">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Contentor / Skid</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -232,7 +265,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </div>
       <div class="count-badge">Total: <span id="countContentor">—</span> unidades</div>
       <div class="controls-actions">
-        <button class="btn btn-primary" onclick="openModalNew();document.getElementById('f-categoria').value='Contentor'">
+        <button class="btn btn-write btn-primary" onclick="openModalNew('Contentor')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg>
           Novo Contentor
         </button>
@@ -257,6 +290,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
   </div>
 
   <div class="tab-content active" id="tab-dpr">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span>Material DPR</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -290,14 +324,14 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
         Duplicados
       </button>
       <div class="controls-actions">
-        <button class="btn btn-ghost" onclick="downloadDPRTemplate()" title="Baixar Template de Importação CSV">
+        <button class="btn btn-write btn-ghost" onclick="downloadDPRTemplate()" title="Baixar Template de Importação CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> Template
         </button>
-        <button class="btn btn-ghost" onclick="document.getElementById('importDPRInput').click()" title="Importar via CSV">
+        <button class="btn btn-write btn-ghost" onclick="document.getElementById('importDPRInput').click()" title="Importar via CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar
         </button>
         <input type="file" id="importDPRInput" class="input-hidden" accept=".csv" onchange="handleDPRImport(event)">
-        <button class="btn btn-primary" onclick="openModalNew()">
+        <button class="btn btn-write btn-primary" onclick="openModalNew()">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg>
           Novo Item
         </button>
@@ -331,20 +365,21 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
   </div>
 
   <div class="tab-content" id="tab-mangueiras">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 8-8"/><path d="M20 12a8 8 0 0 1-8 8"/><path d="M12 4v4m0 8v4"/></svg></span>Mangueiras</div>
     <div class="controls">
       <div class="count-badge">Total: <span id="mangCount">0</span> mangueiras</div>
       <div class="controls-actions">
-        <button class="btn btn-ghost" onclick="downloadMangTemplate()" title="Baixar Template de Importação">
+        <button class="btn btn-write btn-ghost" onclick="downloadMangTemplate()" title="Baixar Template de Importação">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> Template
         </button>
-        <button class="btn btn-ghost" onclick="document.getElementById('importMangInput').click()" title="Importar via CSV/Excel">
+        <button class="btn btn-write btn-ghost" onclick="document.getElementById('importMangInput').click()" title="Importar via CSV/Excel">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar
         </button>
         <input type="file" id="importMangInput" class="input-hidden" accept=".csv" onchange="handleMangImport(event)">
         <button class="btn btn-ghost" onclick="exportMangueirasExcel()" title="Exportar Mangueiras">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar
         </button>
-        <button class="btn btn-primary" onclick="openMangModal()">
+        <button class="btn btn-write btn-primary" onclick="openMangModal()">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg> Nova Mangueira
         </button>
       </div>
@@ -370,6 +405,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ SOBRESSALENTES ═══════════════════════ -->
   <div class="tab-content" id="tab-sobressalentes">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></span>Sobressalentes</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -377,10 +413,10 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </div>
       <div class="count-badge">Total: <span id="count-sobressalentes">0</span> itens</div>
       <div class="controls-actions">
-        <button class="btn btn-ghost" onclick="downloadGenericTemplate('sobressalentes')" title="Baixar template CSV">
+        <button class="btn btn-write btn-ghost" onclick="downloadGenericTemplate('sobressalentes')" title="Baixar template CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> Template
         </button>
-        <button class="btn btn-ghost" onclick="document.getElementById('import-sobressalentes').click()" title="Importar CSV">
+        <button class="btn btn-write btn-ghost" onclick="document.getElementById('import-sobressalentes').click()" title="Importar CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar
         </button>
         <input type="file" id="import-sobressalentes" class="input-hidden" accept=".csv" onchange="handleGenericImport(event,'sobressalentes')">
@@ -391,7 +427,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           Solicitar
         </button>
-        <button class="btn btn-primary" onclick="openGenericModal('sobressalentes')">
+        <button class="btn btn-write btn-primary" onclick="openGenericModal('sobressalentes')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg> Novo Item
         </button>
       </div>
@@ -412,6 +448,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ CONSUMÍVEIS ═══════════════════════ -->
   <div class="tab-content" id="tab-consumiveis">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><path d="M3 8h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M10 12h4"/></svg></span>Consumíveis</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -419,17 +456,17 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </div>
       <div class="count-badge">Total: <span id="count-consumiveis">0</span> itens</div>
       <div class="controls-actions">
-        <button class="btn btn-ghost" onclick="downloadGenericTemplate('consumiveis')" title="Baixar template CSV">
+        <button class="btn btn-write btn-ghost" onclick="downloadGenericTemplate('consumiveis')" title="Baixar template CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> Template
         </button>
-        <button class="btn btn-ghost" onclick="document.getElementById('import-consumiveis').click()" title="Importar CSV">
+        <button class="btn btn-write btn-ghost" onclick="document.getElementById('import-consumiveis').click()" title="Importar CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar
         </button>
         <input type="file" id="import-consumiveis" class="input-hidden" accept=".csv" onchange="handleGenericImport(event,'consumiveis')">
         <button class="btn btn-ghost" onclick="exportGenericExcel('consumiveis')">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar
         </button>
-        <button class="btn btn-primary" onclick="openGenericModal('consumiveis')">
+        <button class="btn btn-write btn-primary" onclick="openGenericModal('consumiveis')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg> Novo Item
         </button>
       </div>
@@ -452,6 +489,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ FERRAMENTAS MANUAIS ═══════════════════════ -->
   <div class="tab-content" id="tab-ferrmanual">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>Ferramentas manuais</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -459,17 +497,17 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </div>
       <div class="count-badge">Total: <span id="count-ferrmanual">0</span> itens</div>
       <div class="controls-actions">
-        <button class="btn btn-ghost" onclick="downloadGenericTemplate('ferrmanual')" title="Baixar template CSV">
+        <button class="btn btn-write btn-ghost" onclick="downloadGenericTemplate('ferrmanual')" title="Baixar template CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> Template
         </button>
-        <button class="btn btn-ghost" onclick="document.getElementById('import-ferrmanual').click()" title="Importar CSV">
+        <button class="btn btn-write btn-ghost" onclick="document.getElementById('import-ferrmanual').click()" title="Importar CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar
         </button>
         <input type="file" id="import-ferrmanual" class="input-hidden" accept=".csv" onchange="handleGenericImport(event,'ferrmanual')">
         <button class="btn btn-ghost" onclick="exportGenericExcel('ferrmanual')">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar
         </button>
-        <button class="btn btn-primary" onclick="openGenericModal('ferrmanual')">
+        <button class="btn btn-write btn-primary" onclick="openGenericModal('ferrmanual')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg> Nova Ferramenta
         </button>
       </div>
@@ -492,6 +530,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ QUÍMICOS ═══════════════════════ -->
   <div class="tab-content" id="tab-quimicos">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11l-4 7h14l-4-7V3"/><path d="M6 3h12"/></svg></span>Ferramentas especiais</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -499,17 +538,17 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </div>
       <div class="count-badge">Total: <span id="count-quimicos">0</span> itens</div>
       <div class="controls-actions">
-        <button class="btn btn-ghost" onclick="downloadGenericTemplate('quimicos')" title="Baixar template CSV">
+        <button class="btn btn-write btn-ghost" onclick="downloadGenericTemplate('quimicos')" title="Baixar template CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> Template
         </button>
-        <button class="btn btn-ghost" onclick="document.getElementById('import-quimicos').click()" title="Importar CSV">
+        <button class="btn btn-write btn-ghost" onclick="document.getElementById('import-quimicos').click()" title="Importar CSV">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar
         </button>
         <input type="file" id="import-quimicos" class="input-hidden" accept=".csv" onchange="handleGenericImport(event,'quimicos')">
         <button class="btn btn-ghost" onclick="exportGenericExcel('quimicos')">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar
         </button>
-        <button class="btn btn-primary" onclick="openGenericModal('quimicos')">
+        <button class="btn btn-write btn-primary" onclick="openGenericModal('quimicos')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg> Nova Ferramenta
         </button>
       </div>
@@ -534,6 +573,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ LOAD OUT ═══════════════════════ -->
   <div class="tab-content" id="tab-loadout">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>Load Out</div>
     <div class="controls">
       <div class="loadout-header-info">
         <span class="loadout-header-title">📦 Load Out — Contentores & Itens</span>
@@ -592,6 +632,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </table>
     </div>
   </div>
+  <footer class="app-foot">PCM v2.1 · Planejamento e Controle de Materiais Offshore · <a href="mailto:ivieira5@slb.com">ivieira5@slb.com</a></footer>
 </main>
 </div><!-- /.page-body -->
 
@@ -687,1232 +728,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 const _activeWsId = sessionStorage.getItem('pcm_active_ws') || localStorage.getItem('pcm_active_ws') || null;
 function _wsKey(base){ return _activeWsId ? base + '_' + _activeWsId : base; }
 
-const SEED=[
-  {
-    "id": 1,
-    "categoria": "Contentor",
-    "descricao": "HPU OSM",
-    "ns": "HP7938-2-3",
-    "np": "2502200-14",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "validadeEND": "2026-08-11",
-    "idLingada": "29769",
-    "validadeLing": "2026-08-11",
-    "rtEmb": "325835262",
-    "rtDes": ""
-  },
-  {
-    "id": 2,
-    "categoria": "Contentor",
-    "descricao": "CARRETEL IRM",
-    "ns": "IRMU -19-AS-002",
-    "np": "10309832",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "validadeEND": "2027-03-11",
-    "idLingada": "RC-2406071",
-    "validadeLing": "2027-03-11",
-    "rtEmb": "326474484",
-    "rtDes": ""
-  },
-  {
-    "id": 3,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "UEH",
-    "ns": "UEHI-23-AS-001",
-    "np": "10354146",
-    "dimensao": "",
-    "validadeEND": "2027-03-11",
-    "idLingada": "N/A",
-    "validadeLing": "",
-    "rtEmb": "326474484",
-    "rtDes": ""
-  },
-  {
-    "id": 4,
-    "categoria": "Contentor",
-    "descricao": "RESERVATÓRIO E UNIDADE DE FLUSHING",
-    "ns": "HP8367-1-1",
-    "np": "2502200-13",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "validadeEND": "2026-11-08",
-    "idLingada": "620397R",
-    "validadeLing": "2026-08-11",
-    "rtEmb": "325835262",
-    "rtDes": ""
-  },
-  {
-    "id": 5,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER ELÉTRICO RESERVATÓRIO X RIG",
-    "ns": "EDJ-P2",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 6,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER ELÉTRICO HPU X RIG",
-    "ns": "EDJ-P1",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 7,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER ELÉTRICO 24VDC HPU X RESERVATÓRIO",
-    "ns": "01-C-348",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 8,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER ELÉTRICO COMUNICAÇÃO HPU X RESERVATÓRIO",
-    "ns": "01-C-350",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 9,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER ELÉTRICO COMUNICAÇÃO HPU X RESERVATÓRIO",
-    "ns": "01-C-351",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 11,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "SFT",
-    "ns": "2502200-01",
-    "np": "SFT-19-AS-001",
-    "dimensao": "",
-    "validadeEND": "2026-09-12",
-    "idLingada": "1331975/00",
-    "validadeLing": "2026-03-26",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 12,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "LINGADA DA SFT",
-    "ns": "1331975/00",
-    "np": "LC-118053-21",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "",
-    "validadeEND": "2026-03-25",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 13,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "MESA DA SFT",
-    "ns": "M-SFT-19-AS-001",
-    "np": "10325681",
-    "dimensao": "",
-    "validadeEND": "2025-09-16",
-    "idLingada": "4175/6",
-    "validadeLing": "2026-03-01",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 15,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "TUBO SFT",
-    "ns": "",
-    "np": "4118MR-13653-01",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 16,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "CBKA172",
-    "np": "CBKA15FT",
-    "dimensao": "2,440 x 1,410 x 4,570",
-    "peso": "18100 KG",
-    "validadeEND": "2026-05-21",
-    "idLingada": "SOS20B/00029",
-    "validadeLing": "2026-05-20",
-    "rtEmb": "326142450",
-    "rtDes": ""
-  },
-  {
-    "id": 17,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "Coflex",
-    "ns": "MH-19-AS-003",
-    "np": "10312412",
-    "dimensao": "",
-    "validadeEND": "2026-04-17",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 18,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "Lingada da Coflex",
-    "ns": "",
-    "np": "",
-    "dimensao": "",
-    "validadeEND": "2026-04-17",
-    "idLingada": "BC-2522038",
-    "validadeLing": "2026-04-17",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 19,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "Abraçadeira",
-    "ns": "",
-    "np": "46178L41072",
-    "dimensao": "",
-    "validadeEND": "2026-04-17",
-    "idLingada": "BC-2522038",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 20,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "Abraçadeira",
-    "ns": "",
-    "np": "46178L41065",
-    "dimensao": "",
-    "validadeEND": "2026-04-17",
-    "idLingada": "BC-2522039",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 21,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "Abraçadeira pequenas",
-    "ns": "",
-    "np": "2300262105/1",
-    "dimensao": "",
-    "validadeEND": "2026-04-17",
-    "idLingada": "BC100773",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 22,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "Abraçadeira pequenas",
-    "ns": "",
-    "np": "2300262105/2",
-    "dimensao": "",
-    "validadeEND": "2026-04-17",
-    "idLingada": "BC2522041",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 23,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "CISA2170036",
-    "np": "CESTA2170036",
-    "dimensao": "2,200 x 1,800 x 6,500",
-    "peso": "2570 KG",
-    "validadeEND": "2026-08-22",
-    "idLingada": "CTO7C0031",
-    "validadeLing": "2026-08-22",
-    "rtEmb": "326142450",
-    "rtDes": ""
-  },
-  {
-    "id": 24,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "ROLDANA 80°",
-    "ns": "7378",
-    "np": "2502200-10-09",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "2026-08-28",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 25,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "ROLDANA 360°",
-    "ns": "5655-OS",
-    "np": "2502200-10-04",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "2026-08-28",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 26,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER HCR",
-    "ns": "157295/2025",
-    "np": "",
-    "dimensao": "",
-    "validadeEND": "2026-10-10",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 27,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER INTERLIGAÇÃO HPU - RESERVATÓRIO",
-    "ns": "2362026",
-    "np": "2502200-14-J20M",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 28,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 8F 50M",
-    "ns": "SN-4812-07-01",
-    "np": "2502200-53-05",
-    "dimensao": "",
-    "validadeEND": "2026-02-25",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 29,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 8F 50M",
-    "ns": "SN-4812-07-02",
-    "np": "2502200-53-05",
-    "dimensao": "",
-    "validadeEND": "2026-02-24",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "325850546",
-    "rtDes": ""
-  },
-  {
-    "id": 30,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 7F 50M",
-    "ns": "RLSJMP007",
-    "np": "2502200-53-06",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "2026-02-28",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 31,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 5F 50M",
-    "ns": "SN-4812-08-02",
-    "np": "2502200-53-06",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "2026-02-24",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 32,
-    "categoria": "SKID",
-    "descricao": "SKID N2 - 1400PSI",
-    "ns": "R-16-13-23253",
-    "np": "",
-    "dimensao": "1,1500 X 1,0700 X 2,0900",
-    "peso": "1.810 Kg",
-    "validadeEND": "2026-11-13",
-    "idLingada": "GL-84738/15",
-    "validadeLing": "2026-11-12",
-    "rtEmb": "326276110",
-    "rtDes": ""
-  },
-  {
-    "id": 33,
-    "categoria": "SKID",
-    "descricao": "SKID N2 - 1600PSI",
-    "ns": "R16-13-23276",
-    "np": "",
-    "dimensao": "1,1500 X 1,0700 X 2,0900",
-    "peso": "1.810 Kg",
-    "validadeEND": "2026-08-14",
-    "idLingada": "GL-84737/71",
-    "validadeLing": "2026-08-13",
-    "rtEmb": "326276110",
-    "rtDes": ""
-  },
-  {
-    "id": 34,
-    "categoria": "SKID",
-    "descricao": "SKID N2 - 3000PSI",
-    "ns": "R16-11-19929",
-    "np": "",
-    "dimensao": "1,1500 X 1,0700 X 2,0900",
-    "peso": "1.810 Kg",
-    "validadeEND": "2026-12-09",
-    "idLingada": "GL-75206/2",
-    "validadeLing": "2026-12-08",
-    "rtEmb": "326276110",
-    "rtDes": ""
-  },
-  {
-    "id": 35,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "CISA0871485",
-    "np": "CESTA 2.40M",
-    "dimensao": "2,000x2,000x2,400",
-    "peso": "6300 kg",
-    "validadeEND": "2026-11-19",
-    "idLingada": "CT07A2008",
-    "validadeLing": "2026-11-19",
-    "rtEmb": "326300338",
-    "rtDes": ""
-  },
-  {
-    "id": 36,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "BOMBONAS TRANSAQUA /  RESÍDUOS",
-    "ns": "",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "6 / 2",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 37,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "CISA1000422",
-    "np": "1.002.000014",
-    "dimensao": "2,991 x 2,438 x 2,450",
-    "peso": "7000 KG",
-    "validadeEND": "2027-02-19",
-    "idLingada": "CT1000248",
-    "validadeLing": "2027-02-19",
-    "rtEmb": "326408061",
-    "rtDes": ""
-  },
-  {
-    "id": 38,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "BOMBONAS TRANSAQUA NOVAS",
-    "ns": "",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "16",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 39,
-    "categoria": "Contentor",
-    "descricao": "MINI",
-    "ns": "14635",
-    "np": "1.002.000019",
-    "dimensao": "1,591 X 2,890 X 1,856",
-    "peso": "1500 KG",
-    "validadeEND": "2026-11-11",
-    "idLingada": "MINI14635",
-    "validadeLing": "2026-11-17",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 40,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CAVALETE SFT",
-    "ns": "EADPR-19-AS-003",
-    "np": "10323836",
-    "dimensao": "140 KG",
-    "peso": "",
-    "validadeEND": "2026-09-21",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 41,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CAVALETE SFT",
-    "ns": "EASWI-19-AS-002",
-    "np": "10323837/00",
-    "dimensao": "",
-    "peso": "140 Kg",
-    "validadeEND": "2026-09-21",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 42,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CROSSOVER PN Delta x CX HP",
-    "ns": "NS-01",
-    "np": "2502200-05-39",
-    "dimensao": "0,22 X 0,22 X 1,22",
-    "peso": "150Kg",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 43,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CROSSOVER 6.5/8 IN DELTA 663 BOX x API REG PIN",
-    "ns": "XO-23-AS-003",
-    "np": "10356912",
-    "dimensao": "0,22 x 0,22 x 1,2m",
-    "peso": "150 Kg",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 44,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CROSSOVER XT-MF69 BOX x DELTA 663 PIN",
-    "ns": "02",
-    "np": "2502200-05-34",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 45,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CROSSOVER 6 5/8 DELTA 663 X 4 ½ IF",
-    "ns": "",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 46,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "ROLDANA 180º IR",
-    "ns": "5584",
-    "np": "250220010",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 47,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CAIXA DE TESTE XTFM",
-    "ns": "",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 48,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CONTAINER OFICINA",
-    "ns": "10-DRY-008",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "2027-01-08",
-    "idLingada": "HDS-WS-1004/1",
-    "validadeLing": "2027-01-08",
-    "rtEmb": "326300338",
-    "rtDes": ""
-  },
-  {
-    "id": 49,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "ROLETE UEH",
-    "ns": "8114",
-    "np": "77043950",
-    "dimensao": "",
-    "peso": "",
-    "validadeEND": "2026-11-06",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 50,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "ROLETE UEH",
-    "ns": "8115",
-    "np": "77043950",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "",
-    "validadeEND": "2025-10-25",
-    "idLingada": "4175/6",
-    "validadeLing": "2026-03-01",
-    "rtEmb": "",
-    "rtDes": "326527607"
-  },
-  {
-    "id": 51,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "20002881-0",
-    "np": "CESTA CISA 10FT",
-    "dimensao": "2,438 X 1,368 X 2,991",
-    "peso": "",
-    "validadeEND": "2026-12-02",
-    "idLingada": "20029280/10021",
-    "validadeLing": "2026-12-02",
-    "rtEmb": "326481532",
-    "rtDes": ""
-  },
-  {
-    "id": 52,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 5F 50M - SFT",
-    "ns": "48120801",
-    "np": "2502200-53-04",
-    "dimensao": "50",
-    "validadeEND": "2026-11-12",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 53,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 5F 50M - SFT",
-    "ns": "382101",
-    "np": "2502200-53-04",
-    "dimensao": "50",
-    "validadeEND": "2026-11-12",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 54,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 8F 50M - SFT",
-    "ns": "376104",
-    "np": "2502200-53-04",
-    "dimensao": "50",
-    "validadeEND": "2026-11-19",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 55,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER 8F 50M - SFT",
-    "ns": "376103",
-    "np": "2502200-53-04",
-    "dimensao": "50",
-    "validadeEND": "2026-11-14",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 56,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER HCR 50M",
-    "ns": "383L02",
-    "np": "2502200-53-04",
-    "dimensao": "50",
-    "validadeEND": "2026-11-11",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 57,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "JUMPER INTERLIGAÇÃO HPU - RESERVATÓRIO",
-    "ns": "7900012",
-    "np": "2502200-14-5204",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 58,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "CBQ238",
-    "np": "CESTA 2.40M",
-    "dimensao": "14,2600 x 1,900 x 1,2370",
-    "peso": "15000 Kg",
-    "validadeEND": "2026-07-16",
-    "idLingada": "SOS16B/00414",
-    "validadeLing": "2026-07-16",
-    "rtEmb": "326497997",
-    "rtDes": ""
-  },
-  {
-    "id": 60,
-    "categoria": "Contentor",
-    "descricao": "CESTA",
-    "ns": "CISA100184",
-    "np": "1.002.000014",
-    "dimensao": "2,990 X 2,440 X 2,760",
-    "peso": "8500 KG",
-    "validadeEND": "2027-03-06",
-    "idLingada": "CT10C31",
-    "validadeLing": "2027-03-06",
-    "rtEmb": "326477562",
-    "rtDes": ""
-  },
-  {
-    "id": 62,
-    "categoria": "Contentor",
-    "descricao": "MINI",
-    "ns": "M-M-6-1189",
-    "np": "1.002.000019",
-    "dimensao": "1,590 X 1,850 X 2,890",
-    "peso": "2640 KG",
-    "validadeEND": "2026-11-11",
-    "idLingada": "M000126864",
-    "validadeLing": "2026-10-02",
-    "rtEmb": "326373860",
-    "rtDes": ""
-  },
-  {
-    "id": 63,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CAPA DE TESTE - XT-MF 69 PN",
-    "ns": "002",
-    "np": "2502200-05-30",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326373860",
-    "rtDes": ""
-  },
-  {
-    "id": 64,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "KIT CASED WEAR JOINT - DJUVIK",
-    "ns": "25022003-12",
-    "np": "002",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "47",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326373860",
-    "rtDes": ""
-  },
-  {
-    "id": 65,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "PLUG DE TESTE - XT-MF 69 PN",
-    "ns": "2502200-05-31",
-    "np": "002",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326373860",
-    "rtDes": ""
-  },
-  {
-    "id": 66,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "REDUCED CROSSOVER SUB HP PIN - XT-MF 69 BOX - 125KSI",
-    "ns": "NSAI01890",
-    "np": "2502200-05-24",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": false,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326373860",
-    "rtDes": ""
-  },
-  {
-    "id": 67,
-    "categoria": "Contentor",
-    "descricao": "CONTAINER OFICINA",
-    "ns": "10-DRY-008",
-    "np": "10-DRY-WS",
-    "dimensao": "2,440 X 2,600 X 2,990",
-    "peso": "7000 KG",
-    "validadeEND": "2027-01-08",
-    "idLingada": "HDS-WS-1004/1",
-    "validadeLing": "2027-01-08",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 68,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CLAMP IPB - IN RISER MODE",
-    "ns": "",
-    "np": "",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "120",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326500254",
-    "rtDes": ""
-  },
-  {
-    "id": 69,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CENTRALIZADOR, 4 ALETAS, 18-1/2 OD, 10K, 6-5/8 VAM DPR HP",
-    "ns": "75803",
-    "np": "02593745",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326497997",
-    "rtDes": ""
-  },
-  {
-    "id": 70,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "PAR DE LINK ARTICULADOS",
-    "ns": "211651A",
-    "np": "2502200-03-03",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326497997",
-    "rtDes": ""
-  },
-  {
-    "id": 71,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "PAR DE LINK ARTICULADO",
-    "ns": "211651B",
-    "np": "2502200-03-03",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "N/A",
-    "validadeLing": "",
-    "rtEmb": "326497997",
-    "rtDes": ""
-  },
-  {
-    "id": 72,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CONECTOR DO LINKS ARTICULADOS",
-    "ns": "211969B",
-    "np": "2502200-03-04",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326497997",
-    "rtDes": ""
-  },
-  {
-    "id": 73,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "CONECTOR DO LINKS ARTICULADOS",
-    "ns": "211969A",
-    "np": "2502200-03-04",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "326497997",
-    "rtDes": ""
-  },
-  {
-    "id": 74,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "COLUNA DPR, TH MODE, 6 5/8 IN, 47.55 LB/FT - 125K",
-    "ns": "NDAI25847",
-    "np": "2502200-05-11",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 75,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "FLANGE SWIVEL - FLANGE 7.1/16 - 20K x PN 10.1/8 -4 ACME - 2G PIN",
-    "ns": "A-40020-F",
-    "np": "2502200-01-05",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 76,
-    "categoria": "Ferramentas / Equipamentos",
-    "descricao": "XO SWIVEL - 10 1/8 - 4 ACME - 2G CX x XT-MF 69PN",
-    "ns": "J57945-1",
-    "np": "2502200-01-06",
-    "dimensao": "",
-    "peso": "",
-    "semValidade": true,
-    "qtd": "1",
-    "validadeEND": "",
-    "idLingada": "",
-    "validadeLing": "",
-    "rtEmb": "",
-    "rtDes": ""
-  },
-  {
-    "id": 77,
-    "categoria": "Contentor",
-    "descricao": "MINI",
-    "ns": "14334",
-    "np": "1.002.000019",
-    "dimensao": "",
-    "peso": "6500 KG",
-    "semValidade": false,
-    "qtd": "1",
-    "validadeEND": "2026-11-11",
-    "idLingada": "36658/36",
-    "validadeLing": "2026-11-11",
-    "rtEmb": "326500254",
-    "rtDes": ""
-  }
-];
-
-const MANGUEIRAS_SEED=[
-  {id:1774570469373,dim:"1.5m",pressao:"10 Kpsi",cert:"38059",venc:"2026-09-29"},
-  {id:1774570469374,dim:"1.5m",pressao:"10 Kpsi",cert:"36350",venc:"2026-09-29"},
-  {id:1774570469375,dim:"1.5m",pressao:"10 Kpsi",cert:"38061",venc:"2026-09-29"},
-  {id:1774570469376,dim:"1.5m",pressao:"10 Kpsi",cert:"38373",venc:"2026-09-29"},
-  {id:1774570469377,dim:"1.5m",pressao:"10 Kpsi",cert:"38054",venc:"2026-09-29"},
-  {id:1774570469378,dim:"1.5m",pressao:"10 Kpsi",cert:"36609",venc:"2026-09-29"},
-  {id:1774570469379,dim:"1.5m",pressao:"10 Kpsi",cert:"38371",venc:"2026-09-29"},
-  {id:1774570469380,dim:"1.5m",pressao:"10 Kpsi",cert:"36440",venc:"2026-09-29"},
-  {id:1774570469381,dim:"3.0m",pressao:"10 Kpsi",cert:"34044",venc:"2026-10-08"},
-  {id:1774570469382,dim:"3.0m",pressao:"10 Kpsi",cert:"34043",venc:"2026-10-08"},
-  {id:1774570469383,dim:"3.0m",pressao:"10 Kpsi",cert:"34093",venc:"2026-10-08"},
-  {id:1774570469384,dim:"3.0m",pressao:"10 Kpsi",cert:"38866",venc:"2026-11-12"},
-  {id:1774570469385,dim:"15.0m",pressao:"10 Kpsi",cert:"36889",venc:"2026-11-12"},
-  {id:1774570469386,dim:"15.0m",pressao:"10 Kpsi",cert:"34631",venc:"2026-06-23"},
-  {id:1774570469387,dim:"15.0m",pressao:"10 Kpsi",cert:"37008",venc:"2026-05-05"},
-  {id:1774570469388,dim:"15.0m",pressao:"10 Kpsi",cert:"36615",venc:"2026-06-23"},
-  {id:1774570469389,dim:"25.0m",pressao:"10 Kpsi",cert:"36919",venc:"2026-11-11"},
-  {id:1774570469390,dim:"25.0m",pressao:"10 Kpsi",cert:"38097",venc:"2026-07-02"},
-  {id:1774570469391,dim:"20.0m",pressao:"22 Kpsi",cert:"37013",venc:"2026-11-12"},
-  {id:1774570469392,dim:"20.0m",pressao:"22 Kpsi",cert:"34068",venc:"2026-05-20"}
-];
-
 // ─── STATE ────────────────────────────────────────────────────────────────────
-
-// ══════════════════════════════════════════════════════════════════════════════
-// INDEXEDDB — Cache offline local
-// ══════════════════════════════════════════════════════════════════════════════
-const IDB = (() => {
-  const DB_NAME  = 'LISMAT_IDB';
-  const DB_VER   = 1;
-  const STORE    = 'kv';
-  let db = null;
-
-  function open(){
-    return new Promise((res, rej) => {
-      const req = indexedDB.open(DB_NAME, DB_VER);
-      req.onupgradeneeded = e => {
-        const d = e.target.result;
-        if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
-      };
-      req.onsuccess = e => { db = e.target.result; res(); };
-      req.onerror   = () => { console.warn('IDB open failed'); res(); };
-    });
-  }
-
-  function get(key){
-    if(!db) return Promise.resolve(null);
-    return new Promise(res => {
-      const req = db.transaction(STORE,'readonly').objectStore(STORE).get(key);
-      req.onsuccess = () => res(req.result ?? null);
-      req.onerror   = () => res(null);
-    });
-  }
-
-  function set(key, val){
-    if(!db) return Promise.resolve();
-    return new Promise(res => {
-      const tx = db.transaction(STORE,'readwrite');
-      tx.objectStore(STORE).put(val, key);
-      tx.oncomplete = res; tx.onerror = res;
-    });
-  }
-
-  function getAll(){
-    if(!db) return Promise.resolve({});
-    return new Promise(res => {
-      const tx    = db.transaction(STORE,'readonly');
-      const store = tx.objectStore(STORE);
-      const out   = {};
-      const rKeys = store.getAllKeys();
-      rKeys.onsuccess = () => {
-        const rVals = store.getAll();
-        rVals.onsuccess = () => {
-          rKeys.result.forEach((k,i) => out[k] = rVals.result[i]);
-          res(out);
-        };
-        rVals.onerror = () => res({});
-      };
-      rKeys.onerror = () => res({});
-    });
-  }
-
-  // Carrega da fonte com mais dados: compara IDB e localStorage, usa o maior
-  async function migrateLS(key){
-    let idbVal = await get(key);
-    let lsVal  = null;
-    try{
-      const s = localStorage.getItem(key);
-      if(s) lsVal = JSON.parse(s);
-    }catch(e){}
-
-    // Ambos vazios → null
-    if(idbVal === null && lsVal === null) return null;
-
-    // Só um tem dado → usa aquele
-    if(idbVal !== null && lsVal === null){ return idbVal; }
-    if(idbVal === null && lsVal !== null){ await set(key, lsVal); return lsVal; }
-
-    // Ambos têm dado → compara pelo tamanho (arrays: length; objetos: keys)
-    const idbSize = Array.isArray(idbVal) ? idbVal.length : Object.keys(idbVal).length;
-    const lsSize  = Array.isArray(lsVal)  ? lsVal.length  : Object.keys(lsVal).length;
-    const winner  = (lsSize > idbSize) ? lsVal : idbVal;
-
-    // Sincroniza os dois com o vencedor
-    if(lsSize > idbSize) await set(key, winner);
-    else try{ localStorage.setItem(key, JSON.stringify(winner)); }catch(e){}
-
-    return winner;
-  }
-
-  return { open, get, set, getAll, migrateLS };
-})();
-
-// ══════════════════════════════════════════════════════════════════════════════
-// FIREBASE FIRESTORE — Persistência em nuvem
-// ══════════════════════════════════════════════════════════════════════════════
-const FSDB = (() => {
-  let db = null;
-  const COL = 'pcm_data';
-  const CFG = {
-    apiKey: "AIzaSyCU_2HPubm_C7o3QrsGLvLKsh2FaZZFOXo",
-    authDomain: "pcm-2-0.firebaseapp.com",
-    projectId: "pcm-2-0",
-    storageBucket: "pcm-2-0.firebasestorage.app",
-    messagingSenderId: "541983140468",
-    appId: "1:541983140468:web:8ff0c46c73ecb5e8823f21"
-  };
-
-  function init() {
-    try {
-      if (typeof firebase === 'undefined') return;
-      if (!firebase.apps.length) firebase.initializeApp(CFG);
-      db = firebase.firestore();
-    } catch(e) { console.warn('Firebase init:', e); }
-  }
-
-  async function set(key, val) {
-    if (!db) return;
-    try {
-      const clean = JSON.parse(JSON.stringify(val));
-      const doc = Array.isArray(clean) ? { _arr: clean } : { ...clean };
-      await db.collection(COL).doc(key).set(doc);
-    } catch(e) { console.warn('FSDB.set:', key, e); }
-  }
-
-  async function get(key) {
-    if (!db) return null;
-    try {
-      const snap = await db.collection(COL).doc(key).get();
-      if (!snap.exists) return null;
-      const d = snap.data();
-      return '_arr' in d ? d._arr : d;
-    } catch(e) { console.warn('FSDB.get:', key, e); return null; }
-  }
-
-  return { init, set, get };
-})();
 
 // ─── Estado em memória ────────────────────────────────────────────────────────
 let config        = {};
@@ -1925,20 +741,26 @@ let editingId     = null;
 let deletingId    = null;
 let activeMainTab = 'dpr';
 let mangEditingId = null;
+let mangOriginal  = {}; // registro como estava ao abrir o formulário
+let itemOriginal  = {};
+let genericOriginal = {};
 let mangueiras    = [];
-let nextId        = 1;
 
-// ─── Saves — tripla camada: localStorage + IDB + Firestore ───────────────────
-function _dualSave(key, val){
-  try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
-  IDB.set(key, val);
-  FSDB.set(key, val);
+// ─── Permissão e gravação ─────────────────────────────────────────────────────
+// A proteção real está em firestore.rules; aqui só evitamos ações inúteis.
+const _session = (() => { try{ return JSON.parse(sessionStorage.getItem('pcm_session')); }catch(e){ return null; } })();
+function canEdit(){ return ['admin','supervisor'].includes(_session?.role); }
+function requireEdit(){
+  if(canEdit()) return true;
+  showToast('Seu perfil permite apenas consulta.','error');
+  return false;
 }
-function saveData(){       _dualSave(_wsKey('lismat_v2'), items); }
-function saveMangueiras(){ _dualSave(_wsKey('lismat_v2_mangueiras'), mangueiras); }
+function saveData(){       Sync.save(_wsKey('lismat_v2'), items); }
+function saveMangueiras(){ Sync.save(_wsKey('lismat_v2_mangueiras'), mangueiras); }
 
 // Config persistence
 function saveConfig(){
+  if(!canEdit()) return;
   config={
     sonda:  document.getElementById('c-sonda')?.value||'',
     poco:   document.getElementById('c-poco')?.value||'',
@@ -1947,26 +769,22 @@ function saveConfig(){
     sup:    document.getElementById('c-sup')?.value||'',
     equipe: document.getElementById('c-equipe')?.value||'',
   };
-  _dualSave(_wsKey('lismat_v2_config'), config);
-  updateValidityBadges();
+  Sync.save(_wsKey('lismat_v2_config'), config);
+  renderHero();
 }
 function loadConfig(){
-  const _set = (id, val) => { const el=document.getElementById(id); if(el) el.value=val||''; };
+  const _set = (id, val) => { const el=document.getElementById(id); if(el && el.value!==(val||'')) el.value=val||''; };
   _set('c-sonda',  config.sonda);
   _set('c-poco',   config.poco);
   _set('c-op',     config.op);
   _set('c-tag',    config.tag);
   _set('c-sup',    config.sup);
   _set('c-equipe', config.equipe);
+  renderHero();
 }
-function updateValidityBadges(){ /* campos de validade removidos */ }
 
 // ─── Utils ───────────────────────────────────────────────────────────────────
 function todayDate(){const d=new Date();d.setHours(0,0,0,0);return d;}
-function calcDaysFrom(iso){
-  if(!iso || isNaN(new Date(iso).getTime())) return null;
-  const d=new Date(iso);d.setHours(0,0,0,0);return Math.round((d-todayDate())/86400000);
-}
 function fmtDate(iso){
   if(!iso) return '';
   // Já está em DD/MM/AAAA — retorna direto
@@ -2002,12 +820,23 @@ function catBadge(cat){
 }
 
 // ─── Render ───────────────────────────────────────────────────────────────────
+function dupKey(it){
+  const d=(it.descricao||'').trim().toLowerCase(), n=(it.ns||'').trim().toLowerCase();
+  return d && n ? d+'|||'+n : null;
+}
+function duplicateKeys(){
+  const seen=new Set(), dup=new Set();
+  items.forEach(it=>{ const k=dupKey(it); if(k) (seen.has(k)?dup:seen).add(k); });
+  return dup;
+}
 function renderTable(){
   const body=document.getElementById('tableBody');
   const enriched=filtered.map(enrichItem);
+  const dupKeys=duplicateKeys();
   document.getElementById('countBadge').textContent=enriched.length;
   if(!enriched.length){body.innerHTML=`<tr class="empty-row"><td colspan="15">Nenhum item encontrado.</td></tr>`;return;}
-  body.innerHTML=enriched.map(item=>{
+  body.innerHTML=enriched.map(raw=>{
+    const item=escObj(raw);
     const s=getStatus(item.diasEND);
     const rs=s==='expired'?'background:rgba(224,60,60,0.04);':s==='warning'?'background:rgba(232,184,75,0.04);':'';
     const naFlag = item.semValidade === true;
@@ -2020,13 +849,7 @@ function renderTable(){
       : (item.validadeLing?`<span class="td-mono bright">${fmtDate(item.validadeLing)}</span>`:'<span style="color:var(--text-dim)">—</span>');
     const lingDias = naFlag ? `<span class="dias-value dias-nd" style="font-style:italic">N/A</span>` : diasHtml(item.diasLing);
     // Badge de duplicidade na linha — duplicado = Descrição E NS/TAG iguais
-    const _dDesc = (item.descricao||'').trim().toLowerCase();
-    const _dNs   = (item.ns||'').trim().toLowerCase();
-    const isDup  = _dDesc && _dNs && items.some(x =>
-      x.id !== item.id &&
-      (x.descricao||'').trim().toLowerCase() === _dDesc &&
-      (x.ns||'').trim().toLowerCase() === _dNs
-    );
+    const isDup = dupKeys.has(dupKey(raw));
     const dupBadge = isDup ? `<span title="Descrição + NS/TAG duplicados" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:var(--amber);color:#fff;font-size:9px;font-weight:700;margin-left:4px;cursor:help;flex-shrink:0;">!</span>` : '';
     const rowClass = item.desembarcado ? 'item-desembarcado' : item.transbordado ? 'item-transbordado' : '';
     return`<tr style="${rs}" class="${rowClass}">
@@ -2065,13 +888,14 @@ function renderTable(){
 }
 
 function renderMangueiras(){
+  updateNavBadges();
   const body = document.getElementById('mangueirasBody');
   document.getElementById('mangCount').textContent = mangueiras.length;
   if(!mangueiras.length){
     body.innerHTML=`<tr class="empty-row"><td colspan="8">Nenhuma mangueira cadastrada.</td></tr>`;
     return;
   }
-  body.innerHTML = mangueiras.map((m,i)=>{
+  body.innerHTML = mangueiras.map(escObj).map((m,i)=>{
     const dias = calcDaysFrom(m.venc);
     return `
     <tr>
@@ -2099,8 +923,10 @@ function renderMangueiras(){
 }
 
 function openMangModal(id=null){
+  if(!requireEdit()) return;
   mangEditingId = id;
-  const m = (id !== null) ? mangueiras.find(x=>x.id===id) : {dim:'',pressao:'',cert:'',venc:''};
+  mangOriginal = (id !== null) ? {...mangueiras.find(x=>x.id===id)} : {};
+  const m = (id !== null) ? escObj(mangueiras.find(x=>x.id===id)) : {dim:'',pressao:'',cert:'',venc:''};
   if(!m){ showToast('Mangueira não encontrada.','error'); return; }
 
   setModalStyle(id !== null ? 'EDITAR' : 'NOVO', 'var(--accent)', '#fff', id !== null ? 'Editar Mangueira' : 'Nova Mangueira', 'Salvar Mangueira');
@@ -2153,16 +979,18 @@ function saveMangAction(){
 
   if(mangEditingId !== null){
     const idx = mangueiras.findIndex(x => x.id === mangEditingId);
-    if(idx !== -1) mangueiras[idx] = {id: mangEditingId, dim, pressao, cert, venc};
+    if(idx === -1){ showToast('Esta mangueira foi excluída por outro usuário.','error'); closeModal(); return; }
+    mangueiras[idx] = mergeEdit(mangueiras[idx], mangOriginal, {dim, pressao, cert, venc});
     showToast('Mangueira atualizada.', 'success');
   } else {
-    mangueiras.push({id: Date.now(), dim, pressao, cert, venc});
+    mangueiras.push({id: newId(), dim, pressao, cert, venc});
     showToast('Mangueira adicionada.', 'success');
   }
   saveMangueiras(); renderMangueiras(); closeModal();
 }
 
 function deleteMang(id){
+  if(!requireEdit()) return;
   if(!confirm('Excluir esta mangueira?')) return;
   mangueiras = mangueiras.filter(m => m.id !== id);
   saveMangueiras(); renderMangueiras();
@@ -2179,37 +1007,36 @@ function downloadMangTemplate(){
   link.click();
 }
 
-function handleMangImport(event){
-  const file = event.target.files[0];
+function normalizeDate(val){
+  const d = parseLocalDate(val);
+  return d ? localISO(d) : (val||'');
+}
+
+// Lê o CSV, converte cada linha com toRecord(cols, header) e pede confirmação antes de incluir
+async function importCSV(event, toRecord, describe, onConfirm){
+  const input = event.target, file = input.files[0];
   if(!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e){
-    const text = e.target.result;
-    const lines = text.split(/\r?\n/);
-    if(lines.length < 2) return;
-    const sep = lines[0].includes(';') ? ';' : ',';
-    let count = 0;
-    const baseId = Date.now();
-    for(let i = 1; i < lines.length; i++){
-      const line = lines[i].trim();
-      if(!line) continue;
-      const cols = line.split(sep).map(v => v.trim().replace(/^"|"$/g,'').replace(/""/g,'"'));
-      if(cols.length >= 2){
-        // Normaliza data: converte DD/MM/AAAA → AAAA-MM-DD se necessário
-        let venc = cols[3] || '';
-        if(/^\d{2}\/\d{2}\/\d{4}$/.test(venc)){
-          const [dd,mm,yyyy] = venc.split('/');
-          venc = `${yyyy}-${mm}-${dd}`;
-        }
-        mangueiras.push({id: baseId + i, dim: cols[0]||'', pressao: cols[1]||'', cert: cols[2]||'', venc});
-        count++;
-      }
-    }
-    saveMangueiras(); renderMangueiras();
-    showToast(`${count} mangueiras importadas.`, 'success');
-    event.target.value = '';
-  };
-  reader.readAsText(file);
+  try{
+    if(!requireEdit()) return;
+    const { header, rows } = parseCSV(decodeText(await file.arrayBuffer()));
+    const recs = rows.map(cols => toRecord(cols, header)).filter(Boolean);
+    if(!recs.length){ showToast('Nenhum item válido encontrado no arquivo.','error'); return; }
+    const ignoradas = rows.length - recs.length;
+    const amostra = recs.slice(0,5).map(r => '• ' + describe(r)).join('\n') + (recs.length>5 ? '\n…' : '');
+    if(!confirm(`Importar ${recs.length} item(s)?${ignoradas ? ` (${ignoradas} linha(s) sem dados obrigatórios serão ignoradas)` : ''}\n\n${amostra}`)) return;
+    onConfirm(recs);
+    showToast(`${recs.length} item(s) importado(s).`, 'success');
+  }catch(e){
+    console.error('Importação:', e);
+    showToast('Não foi possível ler o arquivo.','error');
+  }finally{ input.value = ''; }
+}
+
+function handleMangImport(event){
+  return importCSV(event,
+    c => c[0]||c[1] ? {id:newId(), dim:c[0]||'', pressao:c[1]||'', cert:c[2]||'', venc:normalizeDate(c[3])} : null,
+    r => [r.dim, r.pressao, r.cert].filter(Boolean).join(' · '),
+    recs => { mangueiras.push(...recs); saveMangueiras(); renderMangueiras(); });
 }
 
 // ── Template + Import genérico (Sobressalentes, Consumíveis, Ferramentas, Especiais) ──
@@ -2260,71 +1087,15 @@ function downloadGenericTemplate(tabKey){
 }
 
 function handleGenericImport(event, tabKey){
-  const file = event.target.files[0];
-  if(!file) return;
-  const map = GENERIC_IMPORT_MAP[tabKey];
-  if(!map){ showToast('Import não configurado para esta aba.','error'); return; }
-
-  const reader = new FileReader();
-  reader.onload = function(e){
-    const text  = e.target.result.replace(/^﻿/, '');
-    const lines = text.split(/\r?\n/);
-    if(lines.length < 2){ showToast('Arquivo vazio ou sem dados.','error'); return; }
-
-    // Comentário/instrução = linha que começa com "; " (ponto-e-vírgula + espaço).
-    // Não usar apenas "startsWith(';')" pois uma linha de dados com as primeiras
-    // colunas em branco (ex: ";;;Descrição;1;1") também começa com ";".
-    const isNoteLine = l => /^;\s/.test(l);
-
-    // Detectar separador
-    const sep = lines.find(l => !isNoteLine(l))?.includes(';') ? ';' : ',';
-
-    // Encontrar linha de cabeçalho (ignora linhas de comentário)
-    let headerLine = -1;
-    for(let i=0; i<lines.length; i++){
-      if(!isNoteLine(lines[i]) && lines[i].trim()){
-        headerLine = i; break;
-      }
-    }
-    if(headerLine === -1){ showToast('Cabeçalho não encontrado.','error'); return; }
-
-    // Mapear colunas do CSV para campos do sistema (por posição, ignora cabeçalho)
-    let count = 0;
-    const baseId = Date.now();
-    for(let i = headerLine + 1; i < lines.length; i++){
-      const line = lines[i].trim();
-      if(!line || isNoteLine(line)) continue;
-      const cols = line.split(sep).map(v => v.trim().replace(/^"|"$/g,'').replace(/""/g,'"'));
-      if(!cols.some(c => c)) continue; // linha toda vazia
-
-      const rec = { id: baseId + i };
-      map.fields.forEach((field, idx) => {
-        let val = cols[idx] || '';
-        // Normalizar datas DD/MM/AAAA → AAAA-MM-DD
-        if(field === 'validade' && /^\d{2}\/\d{2}\/\d{4}$/.test(val)){
-          const [dd,mm,yyyy] = val.split('/');
-          val = `${yyyy}-${mm}-${dd}`;
-        }
-        rec[field] = val;
-      });
-
-      // Validação mínima: precisa ter ao menos descrição ou identificação preenchida
-      const descField = map.fields.includes('descricao') ? 'descricao' : map.fields[0];
-      const temIdentificacao = map.fields.includes('identificacao') && rec.identificacao;
-      if(!rec[descField] && !temIdentificacao) continue;
-
-      genericData[tabKey].push(rec);
-      count++;
-    }
-
-    if(count === 0){ showToast('Nenhum item válido encontrado no arquivo.','error'); event.target.value=''; return; }
-
-    saveGenericData(tabKey);
-    renderGenericTab(tabKey);
-    showToast(`${count} item(s) importado(s) com sucesso.`, 'success');
-    event.target.value = '';
-  };
-  reader.readAsText(file, 'UTF-8');
+  const { fields } = GENERIC_IMPORT_MAP[tabKey];
+  return importCSV(event,
+    cols => {
+      const rec = { id: newId() };
+      fields.forEach((f, i) => { rec[f] = f === 'validade' ? normalizeDate(cols[i]) : (cols[i]||''); });
+      return rec.descricao || rec.identificacao ? rec : null;
+    },
+    r => r.descricao || r.identificacao,
+    recs => { genericData[tabKey].push(...recs); saveGenericData(tabKey); renderGenericTab(tabKey); });
 }
 
 // ── Template + Import Material DPR ──────────────────────────────────────────
@@ -2333,13 +1104,14 @@ function downloadDPRTemplate(){
     '; INSTRUÇÕES:',
     '; - Não remova nem renomeie as colunas do cabeçalho',
     '; - Separe os campos com ponto-e-vírgula (;)',
+    '; - STATUS: U, D ou S (ou em branco)',
     '; - Categoria é detectada automaticamente pela Descrição (Contentor/Cesta/SKID) — não é uma coluna',
     '; - Colunas "Dias p/ Vencimento" são calculadas automaticamente pelo sistema — deixe em branco',
     '; - Datas no formato AAAA-MM-DD (ex: 2026-12-31) — deixe em branco se sem validade',
     '; - Pode importar várias vezes (os itens serão adicionados, não substituídos)',
   ].join('\n') + '\n';
   const header  = 'STATUS;Descrição;QTD;NS / TAG;NP;RSS;Dimensão;Peso(KG);Validade END (AAAA-MM-DD);Dias p/ Vencimento;ID Lingada;Validade Lingada (AAAA-MM-DD);Dias p/ Vencimento Lingada;RT Embarque;RT Desembarque\n';
-  const example = 'OK;HPU (RISER DECK);1;HP7938-2-3;2502200-14;RSS-001;25x50x30cm;500;2026-12-31;;LING-001;2026-06-30;;RT-001;RT-002\n';
+  const example = 'U;HPU (RISER DECK);1;HP7938-2-3;2502200-14;RSS-001;25x50x30cm;500;2026-12-31;;LING-001;2026-06-30;;RT-001;RT-002\n';
   const blob = new Blob(['﻿' + notes + header + example], {type:'text/csv;charset=utf-8;'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -2349,63 +1121,25 @@ function downloadDPRTemplate(){
 }
 
 function handleDPRImport(event){
-  const file = event.target.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e){
-    const text  = e.target.result.replace(/^﻿/, '');
-    const lines = text.split(/\r?\n/);
-    if(lines.length < 2){ showToast('Arquivo vazio ou sem dados.','error'); return; }
+  const detectCategoria = (desc) => {
+    const d = (desc||'').toUpperCase();
+    if(/CONTAINER|CONTENTOR|CESTA/.test(d)) return 'Contentor';
+    if(/SKID/.test(d)) return 'SKID';
+    return 'Ferramentas / Equipamentos';
+  };
+  const _nome = _session?.name || _session?.email || 'Importação';
+  const _data = new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
-    // Comentário/instrução = linha que começa com "; " (ponto-e-vírgula + espaço).
-    // Não usar apenas "startsWith(';')" pois uma linha de dados com as primeiras
-    // colunas em branco (ex: ";Descrição;1;...") também começa com ";".
-    const isNoteLine = l => /^;\s/.test(l);
-
-    const sep = lines.find(l => !isNoteLine(l))?.includes(';') ? ';' : ',';
-
-    let headerLine = -1;
-    for(let i=0; i<lines.length; i++){
-      if(!isNoteLine(lines[i]) && lines[i].trim()){ headerLine = i; break; }
-    }
-    if(headerLine === -1){ showToast('Cabeçalho não encontrado.','error'); return; }
-
-    // Auto-detect format: planilha (RSS;DESCRIÇÃO;NP;NS/TAG;...) vs template (STATUS;Descrição;...)
-    const firstCol = lines[headerLine].split(sep)[0].trim().toUpperCase().replace(/[^A-Z]/g,'');
-    const isPlanilha = firstCol === 'RSS';
-
-    const normalizeDate = (val) => {
-      if(!val) return '';
-      if(/^\d{2}\/\d{2}\/\d{4}$/.test(val)){
-        const [dd,mm,yyyy] = val.split('/');
-        return `${yyyy}-${mm}-${dd}`;
-      }
-      return val;
-    };
-    const detectCategoria = (desc) => {
-      const d = (desc||'').toUpperCase();
-      if(/CONTAINER|CONTENTOR|CESTA/.test(d)) return 'Contentor';
-      if(/SKID/.test(d)) return 'SKID';
-      return 'Ferramentas / Equipamentos';
-    };
-
-    const _sess = JSON.parse(sessionStorage.getItem('pcm_session')||'null');
-    const _nome = _sess?.name || _sess?.email || 'Importação';
-    const _data = new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-
-    let count = 0;
-    for(let i = headerLine + 1; i < lines.length; i++){
-      const line = lines[i].trim();
-      if(!line || isNoteLine(line)) continue;
-      const cols = line.split(sep).map(v => v.trim().replace(/^"|"$/g,'').replace(/""/g,'"'));
-      if(!cols.some(c => c)) continue;
-
-      let newItem = { id: nextId++, desembarcado: false, transbordado: false, criadoPor: _nome, criadoEm: _data };
+  return importCSV(event,
+    (cols, header) => {
+      // Planilha (RSS;DESCRIÇÃO;NP;NS/TAG;...) ou template (STATUS;Descrição;...)
+      const isPlanilha = (header[0]||'').toUpperCase().replace(/[^A-Z]/g,'') === 'RSS';
+      let newItem = { id: newId(), desembarcado: false, transbordado: false, criadoPor: _nome, criadoEm: _data };
 
       if(isPlanilha){
         // Formato planilha: RSS;DESCRIÇÃO;NP;NS/TAG;DIM1;DIM2;DIM3;PESO;STATUS;RT
         const descricao = (cols[1]||'').toUpperCase();
-        if(!descricao) continue;
+        if(!descricao) return null;
         const dims = [cols[4],cols[5],cols[6]].filter(Boolean);
         Object.assign(newItem, {
           rss:          cols[0]||'',
@@ -2422,7 +1156,7 @@ function handleDPRImport(event){
       } else {
         // Formato template: STATUS;Descrição;QTD;NS/TAG;NP;RSS;Dimensão;Peso(KG);Validade END;Dias p/ Vencimento;ID Lingada;Validade Lingada;Dias p/ Vencimento Lingada;RT Embarque;RT Desembarque
         const descricao = (cols[1]||'').toUpperCase();
-        if(!descricao) continue;
+        if(!descricao) return null;
         const validadeEND  = normalizeDate(cols[8]);
         const validadeLing = normalizeDate(cols[11]);
         Object.assign(newItem, {
@@ -2444,22 +1178,15 @@ function handleDPRImport(event){
           semValidadeLing: !validadeLing,
         });
       }
-
-      items.push(newItem);
-      count++;
-    }
-
-    if(count === 0){ showToast('Nenhum item válido encontrado no arquivo.','error'); event.target.value=''; return; }
-
-    saveData(); updateKPIs(); applyFilters();
-    showToast(`${count} item(s) importado(s) com sucesso.`, 'success');
-    event.target.value = '';
-  };
-  reader.readAsText(file, 'UTF-8');
+      return newItem;
+    },
+    r => r.descricao + (r.ns ? ' · ' + r.ns : ''),
+    recs => { items.push(...recs); saveData(); updateKPIs(); applyFilters(); });
 }
 
 function exportMangueirasExcel(){
   if(!mangueiras.length){ showToast('Sem mangueiras para exportar.','error'); return; }
+  const cfgX = escObj(config);
   const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="UTF-8"><style>
@@ -2472,11 +1199,11 @@ function exportMangueirasExcel(){
       <table>
         <tr><td colspan="4"><img src="${logoUrl}" width="200"></td></tr>
         <tr><td colspan="4"><h2>RELATÓRIO DE MANGUEIRAS</h2></td></tr>
-        <tr><td colspan="4">Sonda: ${config.sonda} | Supervisor: ${config.sup}</td></tr>
+        <tr><td colspan="4">Sonda: ${cfgX.sonda} | Supervisor: ${cfgX.sup}</td></tr>
       </table>
       <table class="data-table">
         <thead><tr><th>DIMENSÃO</th><th>PRESSÃO</th><th>CERTIFICADO</th><th>VENCIMENTO</th></tr></thead>
-        <tbody>${mangueiras.map(m=>`<tr><td>${m.dim}</td><td>${m.pressao}</td><td>${m.cert}</td><td>${fmtDate(m.venc)}</td></tr>`).join('')}</tbody>
+        <tbody>${mangueiras.map(escObj).map(m=>`<tr><td>${m.dim}</td><td>${m.pressao}</td><td>${m.cert}</td><td>${fmtDate(m.venc)}</td></tr>`).join('')}</tbody>
       </table>
     </body></html>`;
   const blob = new Blob([html], {type:'application/vnd.ms-excel'});
@@ -2487,13 +1214,9 @@ function exportMangueirasExcel(){
 }
 
 // ─── Contentor Sub-itens ─────────────────────────────────────────────────────
-function loadContSubitems(){
-  try{const s=localStorage.getItem('lismat_v2_cont_sub');if(s)return JSON.parse(s);}catch(e){}
-  return {};
-}
-function saveContSubitems(){ _dualSave(_wsKey('lismat_v2_cont_sub'), contSubitems); }
+function saveContSubitems(){ Sync.save(_wsKey('lismat_v2_cont_sub'), contSubitems); }
 
-let contSubitems = loadContSubitems(); // {contId: [dprItemId, ...]}
+let contSubitems = {}; // {contId: [dprItemId, ...]}
 let expandedContId = null;
 let _ddContId = null; // contentor sendo editado no drag-drop
 
@@ -2528,6 +1251,7 @@ function ddIcon(cat){
 
 // ── Abrir modal drag-drop
 function openSubitemModal(contId){
+  if(!requireEdit()) return;
   _ddContId = contId;
   _ddTempAssigned = normSubIds(contId).slice();
   const cont = items.find(it=>it.id===contId);
@@ -2617,7 +1341,8 @@ function buildDDUI2(contId){
   const available = items.filter(it => it.id !== contId && !_ddTempAssigned.includes(it.id) && !assignedElsewhere.has(it.id));
   const assigned  = _ddTempAssigned.map(id=>items.find(it=>it.id===id)).filter(Boolean);
 
-  const renderItem = (it, side) => {
+  const renderItem = (raw, side) => {
+    const it  = escObj(raw);
     const sub = it.ns ? `NS: ${it.ns}` : (it.np ? `NP: ${it.np}` : '');
     const rm  = side==='right'
       ? `<span class="dd-remove" onclick="ddRemove(${it.id})" title="Remover">✕</span>`
@@ -2698,6 +1423,7 @@ function saveDDSubitems(contId){
 }
 
 function deleteSubitem(contId, subId){
+  if(!requireEdit()) return;
   contSubitems[contId] = normSubIds(contId).filter(id=>id!==subId);
   saveContSubitems(); renderContentorTable();
   showToast('Item removido do contentor.','info');
@@ -2707,7 +1433,7 @@ function deleteSubitem(contId, subId){
 
 function renderSubitemsBlock(contId, colspan){
   const ids  = normSubIds(contId);
-  const subs = ids.map(id=>items.find(it=>it.id===id)).filter(Boolean);
+  const subs = ids.map(id=>items.find(it=>it.id===id)).filter(Boolean).map(escObj);
 
   const rows = subs.length
     ? subs.map((it,i)=>{
@@ -2715,11 +1441,11 @@ function renderSubitemsBlock(contId, colspan){
         const naFlag = it.semValidade === true;
         const validCell = naFlag
           ? `<span style="font-style:italic;color:var(--text3);font-size:10px">N/A</span>`
-          : (it.validadeEND ? `<span style="font-family:'JetBrains Mono',monospace;font-size:10px">${fmtDate(it.validadeEND)}</span>` : '—');
+          : (it.validadeEND ? `<span style="font-family:var(--font-mono);font-size:10px">${fmtDate(it.validadeEND)}</span>` : '—');
         return `<tr>
           <td class="td-mono" style="width:36px;text-align:center;color:var(--text3)">${String(i+1).padStart(2,'0')}</td>
           <td>${catBadge(it.categoria)}</td>
-          <td class="td-desc"><span style="font-weight:600">${it.descricao}</span>${it.np?`<small style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:10px">NP: ${it.np}</small>`:''}</td>
+          <td class="td-desc"><span style="font-weight:600">${it.descricao}</span>${it.np?`<small style="color:var(--text3);font-family:var(--font-mono);font-size:10px">NP: ${it.np}</small>`:''}</td>
           <td class="td-mono bright">${it.ns||'—'}</td>
           <td>${validCell}</td>
           <td>${naFlag?`<span class="dias-value dias-nd" style="font-style:italic">N/A</span>`:diasHtml(dias)}</td>
@@ -2739,7 +1465,7 @@ function renderSubitemsBlock(contId, colspan){
     <td colspan="${colspan}">
       <div class="cont-subitens-wrap">
         <div class="cont-subitens-header">
-          <span>📦 Itens dentro do Contentor <span style="font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--navy);color:#fff;padding:1px 7px;border-radius:10px;margin-left:6px;">${subs.length}</span></span>
+          <span>📦 Itens dentro do Contentor <span style="font-family:var(--font-mono);font-size:10px;background:var(--navy);color:#fff;padding:1px 7px;border-radius:10px;margin-left:6px;">${subs.length}</span></span>
           <button class="btn btn-primary btn-manage-items" style="font-size:11px;padding:5px 12px;" onclick="openSubitemModal(${contId})">＋ Gerenciar Itens</button>
         </div>
         <table class="cont-subitens-table">
@@ -2761,6 +1487,7 @@ function renderSubitemsBlock(contId, colspan){
 
 // ─── Contentor Tab ───────────────────────────────────────────────────────────
 function renderContentorTable(){
+  updateNavBadges();
   const body = document.getElementById('contentorBody');
   const contentores = items.filter(it => it.categoria === 'Contentor' || it.categoria === 'SKID');
   const search = document.getElementById('searchContentor').value.toLowerCase();
@@ -2773,11 +1500,11 @@ function renderContentorTable(){
     return;
   }
   const COLS = 7;
-  body.innerHTML = filteredCont.map(item => {
+  body.innerHTML = filteredCont.map(escObj).map(item => {
     const dias = calcDaysFrom(item.validadeEND);
     const isExp = expandedContId === item.id;
     const subCount = (contSubitems[item.id]||[]).length;
-    const subBadge = subCount>0 ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px;">${subCount}</span>` : '';
+    const subBadge = subCount>0 ? `<span style="font-family:var(--font-mono);font-size:9px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px;">${subCount}</span>` : '';
     const mainRow = `<tr>
       <td>${catBadge(item.categoria)}</td>
       <td class="td-desc"><span>${item.descricao}</span></td>
@@ -2822,23 +1549,15 @@ function applyFilters(){
 
   // Filtro de duplicados — duplicado = Descrição E NS/TAG iguais
   if(showOnlyDups){
-    const seen = {};
-    items.forEach(it => {
-      const d = (it.descricao||'').trim().toLowerCase();
-      const n = (it.ns||'').trim().toLowerCase();
-      if(d && n){ const k = d + '|||' + n; seen[k] = (seen[k]||0) + 1; }
-    });
-    filtered = filtered.filter(it => {
-      const d = (it.descricao||'').trim().toLowerCase();
-      const n = (it.ns||'').trim().toLowerCase();
-      return d && n && seen[d + '|||' + n] > 1;
-    });
+    const dupKeys = duplicateKeys();
+    filtered = filtered.filter(it => dupKeys.has(dupKey(it)));
   }
   if(sortCol) sortFiltered();
   renderTable();
 }
 
 function filterByStatus(s){
+  if(activeMainTab !== 'dpr') switchTab('dpr', document.querySelector('.sidebar-item[data-tab="dpr"]'));
   activeFilter = s;
   document.getElementById('statusFilter').value = '';
   ['all','expired','warning','ok','nd'].forEach(k =>
@@ -2868,6 +1587,29 @@ function sortFiltered(){
   });
 }
 
+// Contadores do menu: total de itens, em vermelho quando há vencidos
+function updateNavBadges(){
+  const vencido = v => getStatus(calcDaysFrom(v)) === 'expired';
+  const set = (tab, total, venc) => {
+    const el = document.getElementById('nav-' + tab);
+    el.textContent = venc || total || '';
+    el.classList.toggle('red', venc > 0);
+    el.title = venc ? `${venc} vencido(s) de ${total}` : `${total} item(s)`;
+  };
+  const conts = items.filter(it => it.categoria==='Contentor' || it.categoria==='SKID');
+  const venc = (list, campo) => list.filter(r => vencido(r[campo])).length;
+  set('dpr', items.length, venc(items, 'validadeEND'));
+  set('contentor', conts.length, venc(conts, 'validadeEND'));
+  set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
+  Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
+  set('loadout', conts.filter(it => normSubIds(it.id).length).length, 0);
+}
+
+function renderHero(){
+  document.getElementById('hero-pill').textContent = [config.op, config.sonda, config.poco, config.tag].filter(Boolean).join(' · ');
+  document.getElementById('hero-sub').textContent  = config.sup ? 'Líder: ' + config.sup : 'Líder não informado';
+}
+
 function updateKPIs(){
   const c={total:items.length,expired:0,warning:0,ok:0,nd:0};
   items.forEach(item=>{c[getStatus(calcDaysFrom(item.validadeEND))]++;});
@@ -2876,18 +1618,24 @@ function updateKPIs(){
   document.getElementById('kpi-warning-val').textContent=c.warning;
   document.getElementById('kpi-ok-val').textContent=c.ok;
   document.getElementById('kpi-nd-val').textContent=c.nd;
+  renderHeroProgress(c.expired, c.warning, c.ok);
+  updateNavBadges();
 }
 
 // ─── Modal ───────────────────────────────────────────────────────────────────
-function openModalNew(){
+function openModalNew(categoria){
+  if(!requireEdit()) return;
   editingId=null;
   setModalStyle('NOVO','var(--accent)','#000','Inserir Item','Salvar Item');
   renderDPRForm();
+  if(categoria) document.getElementById('f-categoria').value=categoria;
   document.getElementById('formModal').classList.add('open');
 }
 function openModalEdit(id){
+  if(!requireEdit()) return;
   const item=items.find(i=>i.id===id); if(!item)return;
   editingId=id;
+  itemOriginal={...item};
   setModalStyle('EDITAR','var(--accent)','#fff','Editar Item','Salvar Alterações');
   renderDPRForm(item);
   document.getElementById('formModal').classList.add('open');
@@ -2896,17 +1644,17 @@ function openModalEdit(id){
 function renderDPRForm(item=null){
   const semVal    = item?.semValidade === true;
   const semValLing = item?.semValidadeLing === true;
+  item = escObj(item);
+  const statusOpts = ['','U','D','S'];
+  if(item?.status && !statusOpts.includes(item.status)) statusOpts.push(item.status); // preserva valores antigos/importados
   document.getElementById('modalBody').innerHTML = `
     <div class="form-grid">
       <div class="form-group"><label class="form-label">Status</label>
         <select class="form-select" id="f-status">
-          <option value="" ${!item?.status?'selected':''}></option>
-          <option value="U" ${item?.status==='U'?'selected':''}>U</option>
-          <option value="D" ${item?.status==='D'?'selected':''}>D</option>
-          <option value="S" ${item?.status==='S'?'selected':''}>S</option>
+          ${statusOpts.map(s=>`<option value="${s}" ${(item?.status||'')===s?'selected':''}>${s}</option>`).join('')}
         </select></div>
       <div class="form-group full"><label class="form-label">Descrição <span class="req">*</span></label>
-        <input type="text" class="form-input" id="f-descricao" value="${(item?.descricao||'').toUpperCase()}" placeholder="EX: HPU (RISER DECK)" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+        <input type="text" class="form-input" id="f-descricao" value="${item?.descricao||''}" placeholder="EX: HPU (RISER DECK)" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase();onNsNpChange()"></div>
       <div class="form-group"><label class="form-label">Categoria <span class="req">*</span></label>
         <select class="form-select" id="f-categoria">
           <option value="Ferramentas / Equipamentos" ${item?.categoria==='Ferramentas / Equipamentos'?'selected':''}>Ferramentas / Equipamentos</option>
@@ -2917,7 +1665,7 @@ function renderDPRForm(item=null){
       <div class="form-group"><label class="form-label">NS / TAG</label>
         <input type="text" class="form-input" id="f-ns" value="${item?.ns||''}" placeholder="Ex: HP7938-2-3" oninput="onNsNpChange()"></div>
       <div class="form-group"><label class="form-label">NP</label>
-        <input type="text" class="form-input" id="f-np" value="${item?.np||''}" placeholder="Ex: 2502200-14" oninput="onNsNpChange()"></div>
+        <input type="text" class="form-input" id="f-np" value="${item?.np||''}" placeholder="Ex: 2502200-14"></div>
       <div class="form-group"><label class="form-label">RSS</label>
         <input type="text" class="form-input" id="f-rss" value="${item?.rss||''}" placeholder="Ex: RSS-001"></div>
       <div class="form-group"><label class="form-label">Dimensão</label>
@@ -3059,7 +1807,7 @@ function removeDupAlert(){
 function showDupAlert(dupes){
   removeDupAlert();
   if(!dupes.length) return;
-  const list = dupes.map(d =>
+  const list = dupes.map(escObj).map(d =>
     `<li><b>${d.descricao}</b> — NS: <code>${d.ns||'—'}</code> · NP: <code>${d.np||'—'}</code></li>`
   ).join('');
   const div = document.createElement('div');
@@ -3079,9 +1827,9 @@ function showDupAlert(dupes){
 }
 
 function onNsNpChange(){
-  const ns = document.getElementById('f-ns')?.value||'';
-  const np = document.getElementById('f-np')?.value||'';
-  const dupes = checkDuplicate(ns, np, editingId);
+  const desc = document.getElementById('f-descricao')?.value||'';
+  const ns   = document.getElementById('f-ns')?.value||'';
+  const dupes = checkDuplicate(desc, ns, editingId);
   if(dupes.length) showDupAlert(dupes);
   else removeDupAlert();
 }
@@ -3095,16 +1843,16 @@ function saveItem(){
   const np  = document.getElementById('f-np').value.trim();
   const rss = document.getElementById('f-rss').value.trim();
 
-  // Verificação de duplicidade — avisa mas permite salvar
+  // Verificação de duplicidade — avisa quando a combinação é nova, mas permite salvar
   const dupes = checkDuplicate(desc, ns, editingId);
-  if(dupes.length){
+  const mudou = !editingId || dupKey({descricao:desc, ns}) !== dupKey(itemOriginal);
+  if(dupes.length && mudou){
     showDupAlert(dupes);
-    showToast('⚠ Item com mesma Descrição + NS/TAG já existe. Verifique antes de salvar.','warn');
-    // Não bloqueia — apenas avisa. Usuário pode salvar mesmo assim.
+    if(!confirm('Já existe item com a mesma Descrição + NS/TAG. Salvar mesmo assim?')) return;
   }
 
   const newItem={
-    id:editingId||nextId++,
+    id:editingId||newId(),
     status:document.getElementById('f-status').value.trim(),
     categoria:document.getElementById('f-categoria').value,
     descricao:desc,
@@ -3122,14 +1870,11 @@ function saveItem(){
   };
   if(editingId){
     const idx=items.findIndex(i=>i.id===editingId);
-    if(idx!==-1){
-      const old=items[idx];
-      items[idx]={...newItem, desembarcado:old.desembarcado, transbordado:old.transbordado, dataDesemb:old.dataDesemb, dataTransbordo:old.dataTransbordo, criadoPor:old.criadoPor, criadoEm:old.criadoEm};
-    }
+    if(idx===-1){ showToast('Este item foi excluído por outro usuário.','error'); closeModal(); return; }
+    items[idx]=mergeEdit(items[idx], itemOriginal, newItem);
     showToast('Item atualizado com sucesso.','success');
   }else{
-    const _sess = JSON.parse(sessionStorage.getItem('pcm_session')||'null');
-    const _nome = _sess?.name || _sess?.email || 'Desconhecido';
+    const _nome = _session?.name || _session?.email || 'Desconhecido';
     const _data = new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
     newItem.criadoPor = _nome;
     newItem.criadoEm  = _data;
@@ -3174,6 +1919,7 @@ function toggleDupFilter(btn){
 let _desembItemId = null, _desembTipo = null;
 
 function openDesembModal(id, tipo){
+  if(!requireEdit()) return;
   const item = items.find(i => i.id === id);
   if(!item) return;
   _desembItemId = id;
@@ -3184,7 +1930,7 @@ function openDesembModal(id, tipo){
   tag.textContent       = isDesemb ? 'DESEMBARQUE' : 'TRANSBORDO';
   tag.style.background  = isDesemb ? 'var(--navy)'  : 'var(--orange)';
   title.textContent     = isDesemb ? 'Registrar Desembarque' : 'Registrar Transbordo';
-  const today = new Date().toISOString().slice(0,10);
+  const today = localISO();
   document.getElementById('desemb-data').value = isDesemb ? (item.dataDesemb || today) : (item.dataTransbordo || today);
   document.getElementById('desemb-rt').value   = item.rtDes || '';
   const jaFoi = isDesemb ? !!item.desembarcado : !!item.transbordado;
@@ -3236,16 +1982,10 @@ function desfazerDesembarque(){
   showToast(`${items[idx].descricao} — ${label} removido.`, 'info');
 }
 
-function toggleDesembarcado(id){
-  const idx = items.findIndex(i=>i.id===id);
-  if(idx === -1) return;
-  items[idx].desembarcado = !items[idx].desembarcado;
-  saveData(); applyFilters();
-  showToast(`${items[idx].descricao} — ${items[idx].desembarcado?'Desembarcado':'Desmarcado'}.`, items[idx].desembarcado?'success':'info');
-}
 
 // ─── Delete ───────────────────────────────────────────────────────────────────
 function askDelete(id){
+  if(!requireEdit()) return;
   deletingId=id;
   const item=items.find(i=>i.id===id);
   document.getElementById('confirmItemName').textContent=item?item.descricao:'';
@@ -3255,6 +1995,14 @@ function closeConfirm(){document.getElementById('confirmModal').classList.remove
 function confirmDelete(){
   if(!deletingId)return;
   items=items.filter(i=>i.id!==deletingId);
+  // Remove também os vínculos com contentores
+  const tinhaVinculo = Object.keys(contSubitems).some(cid => Number(cid)===deletingId || normSubIds(cid).includes(deletingId));
+  if(tinhaVinculo){
+    delete contSubitems[deletingId];
+    Object.keys(contSubitems).forEach(cid => { contSubitems[cid] = normSubIds(cid).filter(id => id!==deletingId); });
+    saveContSubitems();
+  }
+  loSelected.delete(deletingId);
   saveData(); closeConfirm(); updateKPIs(); applyFilters();
   showToast('Item excluído.','info');
 }
@@ -3263,7 +2011,8 @@ function confirmDelete(){
 function showToast(msg,type='info'){
   const t=document.getElementById('toast');
   t.textContent=msg; t.className=`toast toast-${type} show`;
-  setTimeout(()=>t.classList.remove('show'),3200);
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.classList.remove('show'),3200);
 }
 
 // ─── Helper: nome de arquivo para exports ─────────────────────────────────────
@@ -3275,6 +2024,7 @@ function _xls(prefix){
 
 // ─── Export Excel Completo ────────────────────────────────────────────────────
 function exportExcelCompleto(){
+  const cfgX = escObj(config);
   const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
 
@@ -3298,10 +2048,10 @@ function exportExcelCompleto(){
     </tr>
     <tr>
       <td colspan="${ncols}" style="font-size:10px;color:#5a6a80;padding:4px 14px 8px;background:#f0f4fb;border-bottom:1px solid #d0d8ea;">
-        Sonda: <b>${config.sonda||'—'}</b> &nbsp;|&nbsp;
-        Poço: <b>${config.poco||'—'}</b> &nbsp;|&nbsp;
-        Operação: <b>${config.op||'—'}</b> &nbsp;|&nbsp;
-        Supervisor: <b>${config.sup||'—'}</b> &nbsp;|&nbsp;
+        Sonda: <b>${cfgX.sonda||'—'}</b> &nbsp;|&nbsp;
+        Poço: <b>${cfgX.poco||'—'}</b> &nbsp;|&nbsp;
+        Operação: <b>${cfgX.op||'—'}</b> &nbsp;|&nbsp;
+        Supervisor: <b>${cfgX.sup||'—'}</b> &nbsp;|&nbsp;
         Gerado em: <b>${today}</b>
       </td>
     </tr>`;
@@ -3356,7 +2106,7 @@ function exportExcelCompleto(){
   // ══════════════════════════════
   // SECÇÃO 2 — Material DPR
   // ══════════════════════════════
-  const dprRows = items.map((it,i) => {
+  const dprRows = items.map(escObj).map((it,i) => {
     const dias = calcDaysFrom(it.validadeEND);
     const diasL = calcDaysFrom(it.validadeLing);
     const sc = stColor(dias);
@@ -3396,7 +2146,7 @@ function exportExcelCompleto(){
   // SECÇÃO 3 — Contentores
   // ══════════════════════════════
   const contentores = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID');
-  const contRows = contentores.map((it,i)=>{
+  const contRows = contentores.map(escObj).map((it,i)=>{
     const dias = calcDaysFrom(it.validadeEND);
     const sc = stColor(dias);
     const rowBg = (i%2===0)?'#ffffff':'#f7f9ff';
@@ -3428,7 +2178,7 @@ function exportExcelCompleto(){
   // ══════════════════════════════
   // SECÇÃO 4 — Mangueiras
   // ══════════════════════════════
-  const mangRows = mangueiras.map((m,i)=>{
+  const mangRows = mangueiras.map(escObj).map((m,i)=>{
     const dias = calcDaysFrom(m.venc);
     const sc = stColor(dias);
     const rowBg = (i%2===0)?'#ffffff':'#f7f9ff';
@@ -3455,7 +2205,7 @@ function exportExcelCompleto(){
   // ══════════════════════════════
   function genericBlock(tabKey, titulo, headers, rowFn){
     const data = genericData[tabKey] || [];
-    const rows = data.map((r,i)=>{
+    const rows = data.map(escObj).map((r,i)=>{
       const rowBg=(i%2===0)?'#ffffff':'#f7f9ff';
       return `<tr style="background:${rowBg}">${rowFn(r)}</tr>`;
     }).join('') || `<tr><td colspan="${headers.length}" style="text-align:center;padding:16px;color:#9ca3af">Nenhum item cadastrado.</td></tr>`;
@@ -3511,7 +2261,7 @@ function exportExcelCompleto(){
       <td style="padding:16px 20px;background:linear-gradient(135deg,#001f6b,#003087);border-bottom:4px solid #FF6B00;">
         <img src="${logoUrl}" width="160" style="filter:brightness(0) invert(1);vertical-align:middle;">
         <span style="color:#fff;font-size:18px;font-weight:700;margin-left:20px;vertical-align:middle;letter-spacing:-.01em;">
-          Planejamento e Contorle de Material &nbsp;
+          Planejamento e Controle de Material &nbsp;
           <span style="font-size:11px;color:rgba(255,255,255,.6);font-weight:400"> ${today}</span>
         </span>
       </td>
@@ -3674,10 +2424,11 @@ let genericEditingTab = null;
 let genericEditingId  = null;
 
 // ─── Persistência ─────────────────────────────────────────────────────────
-function saveGenericData(tabKey){ _dualSave(_wsKey(GENERIC_CFG[tabKey].lsKey), genericData[tabKey]); }
+function saveGenericData(tabKey){ Sync.save(_wsKey(GENERIC_CFG[tabKey].lsKey), genericData[tabKey]); }
 
 // ─── Render ────────────────────────────────────────────────────────────────
 function renderGenericTab(tabKey){
+  updateNavBadges();
   const cfg  = GENERIC_CFG[tabKey];
   const body = document.getElementById(`body-${tabKey}`);
   const searchEl = document.getElementById(`search-${tabKey}`);
@@ -3697,7 +2448,7 @@ function renderGenericTab(tabKey){
     return;
   }
 
-  body.innerHTML = rows.map(r => {
+  body.innerHTML = rows.map(escObj).map(r => {
     const dias = calcDaysFrom(r.validade);
     const rowStyle = (() => {
       const s = getStatus(dias);
@@ -3723,9 +2474,11 @@ function renderGenericTab(tabKey){
 
 // ─── Modal ─────────────────────────────────────────────────────────────────
 function openGenericModal(tabKey, id=null){
+  if(!requireEdit()) return;
   const cfg  = GENERIC_CFG[tabKey];
   const isEdit = id !== null;
-  const rec  = isEdit ? genericData[tabKey].find(r=>r.id===id) : {};
+  const rec  = isEdit ? escObj(genericData[tabKey].find(r=>r.id===id)) : {};
+  genericOriginal = isEdit ? {...genericData[tabKey].find(r=>r.id===id)} : {};
   if(isEdit && !rec){ showToast('Item não encontrado.','error'); return; }
 
   genericEditingTab = tabKey;
@@ -3798,7 +2551,7 @@ function saveGenericItem(){
   }
 
   // Coleta todos os campos
-  const rec = { id: genericEditingId !== null ? genericEditingId : Date.now() };
+  const rec = { id: genericEditingId !== null ? genericEditingId : newId() };
   cfg.fields.forEach(f => {
     const el = document.getElementById(`gf-${f.id}`);
     rec[f.id] = el ? el.value.trim() : '';
@@ -3807,7 +2560,8 @@ function saveGenericItem(){
   const data = genericData[genericEditingTab];
   if(genericEditingId !== null){
     const idx = data.findIndex(r=>r.id===genericEditingId);
-    if(idx !== -1) data[idx] = rec;
+    if(idx === -1){ showToast('Este item foi excluído por outro usuário.','error'); closeModal(); return; }
+    data[idx] = mergeEdit(data[idx], genericOriginal, rec);
     showToast(`${cfg.label} atualizado.`, 'success');
   } else {
     data.push(rec);
@@ -3819,6 +2573,7 @@ function saveGenericItem(){
 }
 
 function deleteGenericItem(tabKey, id){
+  if(!requireEdit()) return;
   const cfg = GENERIC_CFG[tabKey];
   const rec = genericData[tabKey].find(r=>r.id===id);
   if(!confirm(`Excluir "${rec?.descricao || rec?.produto || id}"?\nEsta ação não pode ser desfeita.`)) return;
@@ -3833,9 +2588,10 @@ function exportGenericExcel(tabKey){
   const cfg  = GENERIC_CFG[tabKey];
   const data = genericData[tabKey];
   if(!data.length){ showToast('Sem dados para exportar.','error'); return; }
+  const cfgX = escObj(config);
   const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
   const thead = cfg.xlsHead.map(h=>`<th>${h}</th>`).join('');
-  const tbody = data.map(r =>
+  const tbody = data.map(escObj).map(r =>
     `<tr>${cfg.xlsCols.map(c=>`<td>${r[c]||''}</td>`).join('')}</tr>`
   ).join('');
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
@@ -3848,8 +2604,8 @@ function exportGenericExcel(tabKey){
     <body>
       <table>
         <tr><td colspan="8"><img src="${logoUrl}" width="180"></td></tr>
-        <tr><td colspan="8" class="ttl">LISMAT — ${cfg.label.toUpperCase()}S — MERO IV</td></tr>
-        <tr><td><b>Sonda:</b></td><td>${config.sonda}</td><td><b>Supervisor:</b></td><td>${config.sup}</td></tr>
+        <tr><td colspan="8" class="ttl">LISMAT — ${cfg.label.toUpperCase()}S</td></tr>
+        <tr><td><b>Sonda:</b></td><td>${cfgX.sonda}</td><td><b>Supervisor:</b></td><td>${cfgX.sup}</td></tr>
         <tr></tr>
       </table>
       <table class="dt"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
@@ -3884,43 +2640,38 @@ async function exportBackupJSON(){
     'lismat_v2_cont_sub':   contSubitems,
   };
   Object.keys(GENERIC_CFG).forEach(k => { all[GENERIC_CFG[k].lsKey] = genericData[k]; });
-  const meta = { _backup_date: new Date().toISOString(), _version: 'v3', _source: 'LISMAT' };
+  const meta = { _backup_date: new Date().toISOString(), _version: 'v3', _app: PCM_VERSION, _source: 'LISMAT', _workspace: _activeWsId };
   const json = JSON.stringify({ ...meta, ...all }, null, 2);
   const blob = new Blob([json], {type:'application/json'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `LISMAT_backup_${new Date().toISOString().slice(0,10)}.json`;
+  link.download = `LISMAT_backup_${[config.sonda, config.poco].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,'-')}_${localISO()}.json`;
   link.click();
   showToast('Backup gerado com sucesso!', 'success');
 }
 
-function importBackupJSON(event){
-  const file = event.target.files[0];
+async function importBackupJSON(event){
+  const input = event.target, file = input.files[0];
   if(!file) return;
-  if(!confirm('Restaurar backup irá substituir TODOS os dados atuais. Continuar?')){ event.target.value=''; return; }
-  const reader = new FileReader();
-  reader.onload = async e => {
-    try{
-      const data = JSON.parse(e.target.result);
-      const keys = ['lismat_v2','lismat_v2_mangueiras','lismat_v2_config','lismat_v2_cont_sub',
-        'lismat_v2_sobressalentes','lismat_v2_consumiveis','lismat_v2_ferrmanual','lismat_v2_quimicos'];
-      let saved = 0;
-      for(const k of keys){
-        if(!(k in data)) continue;
-        // localStorage — fonte principal no próximo reload
-        try{ localStorage.setItem(k, JSON.stringify(data[k])); }catch(ex){}
-        // IDB — cache assíncrono
-        try{ await IDB.set(k, data[k]); }catch(ex){}
-        saved++;
-      }
-      showToast(`Backup restaurado (${saved} tabelas). Recarregando...`, 'success');
-      setTimeout(() => location.reload(), 1500);
-    }catch(err){
-      showToast('Erro ao restaurar: ' + err.message, 'error');
-    }
-    event.target.value = '';
-  };
-  reader.readAsText(file, 'UTF-8');
+  try{
+    if(!requireEdit()) return;
+    const data = JSON.parse(await file.text());
+    const objetos = ['lismat_v2_config','lismat_v2_cont_sub'];
+    const keys = WS_TABLES.filter(k => k in data);
+    const valido = keys.length && keys.every(k => objetos.includes(k)
+      ? data[k] && typeof data[k]==='object' && !Array.isArray(data[k])
+      : Array.isArray(data[k]) && data[k].every(r => r && typeof r==='object' && Number.isFinite(r.id)));
+    if(!valido){ showToast('Este arquivo não é um backup válido do PCM.','error'); return; }
+    const alvo = [config.sonda, config.poco].filter(Boolean).join(' — ') || 'atual';
+    const outro = data._workspace && data._workspace !== _activeWsId ? '\n\n⚠ Este backup foi gerado em OUTRO workspace.' : '';
+    if(!confirm(`Restaurar este backup no workspace "${alvo}"?\n\nTODOS os dados atuais dele serão substituídos, para todos os usuários.${outro}\n\nUma cópia dos dados atuais será baixada antes.`)) return;
+    await exportBackupJSON();
+    keys.forEach(k => { applyData(k, data[k]); Sync.save(_wsKey(k), data[k], true); });
+    refreshAll();
+    showToast(`Backup restaurado (${keys.length} tabelas).`, 'success');
+  }catch(err){
+    showToast('Erro ao restaurar: ' + err.message, 'error');
+  }finally{ input.value = ''; }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -3992,11 +2743,11 @@ function renderLoadOut(){
   }
 
   let html = '';
-  contentores.forEach((cont, ci) => {
+  contentores.map(escObj).forEach((cont, ci) => {
     const dias     = calcDaysFrom(cont.validadeEND);
     const diasL    = calcDaysFrom(cont.validadeLing);
     const subIds   = normSubIds(cont.id);
-    const subItems = subIds.map(id => items.find(it=>it.id===id)).filter(Boolean);
+    const subItems = subIds.map(id => items.find(it=>it.id===id)).filter(Boolean).map(escObj);
     const catColors = {
       'Contentor': {bg:'#e8f5e9',fg:'#2e7d32',label:'CONT.'},
       'SKID':      {bg:'#fff8e1',fg:'#f57f17',label:'SKID'},
@@ -4087,7 +2838,7 @@ function exportLoadOutSelecionados(tipo){
     });
 
   if(tipo === 'copy' || tipo === 'email'){
-    let txt = `LOAD OUT — DESEMBARQUE\n${config.sonda||'NS-39'} · ${config.op||'ITH'} · ${config.poco||''}\nSupervisor: ${config.sup||''}\nData: ${today}\n${'═'.repeat(60)}\n\n`;
+    let txt = `LOAD OUT — DESEMBARQUE\n${config.sonda||'—'} · ${config.op||'—'} · ${config.poco||''}\nSupervisor: ${config.sup||''}\nData: ${today}\n${'═'.repeat(60)}\n\n`;
     struct.forEach(({cont, subItems}, ci)=>{
       txt += `${ci+1}. ${cont.categoria}: ${cont.descricao}\n`;
       if(cont.ns)       txt+=`   NS: ${cont.ns}\n`;
@@ -4108,10 +2859,10 @@ function exportLoadOutSelecionados(tipo){
 
     if(tipo==='copy'){
       navigator.clipboard.writeText(txt)
-        .then(()=>showToast(`${loSelected.size} item(s) copiados para o clipboard!`,'success'))
+        .then(()=>showToast(`${struct.length} contentor(es) copiados para o clipboard!`,'success'))
         .catch(()=>{ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('Copiado!','success'); });
     } else {
-      const subject = encodeURIComponent(`Load Out Desembarque — ${config.sonda||'NS-39'} — ${today}`);
+      const subject = encodeURIComponent(`Load Out Desembarque — ${config.sonda||'—'} — ${today}`);
       window.location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(txt)}`;
       showToast('Cliente de e-mail aberto.','success');
     }
@@ -4119,6 +2870,7 @@ function exportLoadOutSelecionados(tipo){
   }
 
   if(tipo==='excel'){
+    const cfgX = escObj(config);
     const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
     const th = s=>`<th style="background:#003087;color:#fff;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;">${s}</th>`;
     const td = (s,e='')=>`<td style="padding:7px 10px;border:1px solid #dde4f0;font-size:11px;${e}">${s||'—'}</td>`;
@@ -4126,7 +2878,7 @@ function exportLoadOutSelecionados(tipo){
     const scFg={expired:'#b91c1c',warning:'#b45309',ok:'#065f46',nd:'#6b7280'};
 
     let sections='';
-    struct.forEach(({cont,subItems})=>{
+    struct.map(s=>({cont:escObj(s.cont), subItems:s.subItems.map(escObj)})).forEach(({cont,subItems})=>{
       const dias=calcDaysFrom(cont.validadeEND); const s=getStatus(dias);
       sections+=`
       <tr><td colspan="8" style="background:linear-gradient(90deg,#001f6b,#003087);color:#fff;padding:10px 14px;font-size:13px;font-weight:700;border-bottom:3px solid #FF6B00;">
@@ -4160,7 +2912,7 @@ function exportLoadOutSelecionados(tipo){
           <img src="${logoUrl}" width="130" style="vertical-align:middle;">
         </td>
         <td style="padding:12px 20px;text-align:right;vertical-align:middle;font-size:11px;color:#5a6a80;">
-          Sonda: <b>${config.sonda||'—'}</b> · Poço: <b>${config.poco||'—'}</b> · Operação: <b>${config.op||'—'}</b> · Líder: <b>${config.sup||'—'}</b> · Data: <b>${today}</b> · Itens: <b>${loSelected.size}</b>
+          Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>
         </td>
       </tr>
     </table>
@@ -4180,8 +2932,8 @@ function exportLoadOutSelecionados(tipo){
 function getLoadOutText(){
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const contentores = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID');
-  let txt = `LOAD OUT — MERO IV / NS-39\n`;
-  txt += `${config.sonda||'NS-39'} · ${config.op||'ITH'} · ${config.poco||''}\n`;
+  let txt = `LOAD OUT — ${[config.sonda, config.poco].filter(Boolean).join(' / ')}\n`;
+  txt += `${config.sonda||'—'} · ${config.op||'—'} · ${config.poco||''}\n`;
   txt += `Supervisor: ${config.sup||''}\n`;
   txt += `Data: ${today}\n`;
   txt += `${'═'.repeat(60)}\n\n`;
@@ -4222,7 +2974,7 @@ function sendLoadOutEmail(){
   if(!contentores.length){ showToast('Nenhum contentor para incluir no Load Out.','error'); return; }
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const subject = encodeURIComponent(`Load Out — MERO IV / ${config.sonda||'NS-39'} — ${today}`);
+  const subject = encodeURIComponent(`Load Out — ${[config.sonda, config.poco].filter(Boolean).join(' / ')} — ${today}`);
   const body    = encodeURIComponent(getLoadOutText());
 
   // Abre o cliente de email padrão (Outlook, etc.)
@@ -4251,15 +3003,16 @@ function exportLoadOutExcel(){
   if(!contentores.length){ showToast('Nenhum contentor para exportar.','error'); return; }
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const cfgX    = escObj(config);
   const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
 
   const th  = s => `<th style="background:#003087;color:#fff;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;white-space:nowrap;">${s}</th>`;
   const td  = (s,extra='') => `<td style="padding:7px 10px;border:1px solid #dde4f0;font-size:11px;${extra}">${s||'—'}</td>`;
 
   let sectionsHtml = '';
-  contentores.forEach(cont => {
+  contentores.map(escObj).forEach(cont => {
     const subIds   = normSubIds(cont.id);
-    const subItems = subIds.map(id=>items.find(it=>it.id===id)).filter(Boolean);
+    const subItems = subIds.map(id=>items.find(it=>it.id===id)).filter(Boolean).map(escObj);
     const dias     = calcDaysFrom(cont.validadeEND);
     const s        = getStatus(dias);
     const scBg     = {expired:'#fee2e2',warning:'#fef3c7',ok:'#d1fae5',nd:'#f3f4f6'};
@@ -4277,7 +3030,7 @@ function exportLoadOutExcel(){
         ${td(it.qtd||'—','text-align:center;font-weight:700;color:#003087')}
         ${naFlag ? td('<i style="color:#6b7280">N/A</i>') : td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[itS]};color:${scFg[itS]};font-family:monospace;font-weight:700`)}
         ${td(it.rtEmb||'—','font-family:monospace')}
-        ${td(it.rtDes||'—','font-family:monospace;color:var(--orange)')}
+        ${td(it.rtDes||'—','font-family:monospace;color:#e55f00')}
       </tr>`;
     }).join('') || `<tr><td colspan="8" style="text-align:center;padding:14px;color:#9ca3af;font-style:italic">Nenhum item associado</td></tr>`;
 
@@ -4316,7 +3069,7 @@ function exportLoadOutExcel(){
         <img src="${logoUrl}" width="140" style="vertical-align:middle;">
       </td>
       <td style="padding:14px 20px;text-align:right;vertical-align:middle;font-size:11px;color:#5a6a80;">
-        Sonda: <b>${config.sonda||'—'}</b> · Poço: <b>${config.poco||'—'}</b> · Operação: <b>${config.op||'—'}</b> · Líder: <b>${config.sup||'—'}</b> · Data: <b>${today}</b>
+        Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b>
       </td>
     </tr>
   </table>
@@ -4332,148 +3085,70 @@ function exportLoadOutExcel(){
 }
 
 
-// ── Seeds das abas genéricas — fallback na primeira abertura ─────────────────
-const GENERIC_SEED = {
-  sobressalentes: [{"id": 1774806645722, "referencia": "100311/3", "descricao": "CINTA TUBULAR ANEL 10TON X 10M - LARANJA SFT", "qtd": "3", "qtdmin": "3"}, {"id": 1774806645723, "referencia": "10332019", "descricao": "VOLANTE SFT", "qtd": "1", "qtdmin": "1"}, {"id": 1774806645724, "referencia": "77041483", "descricao": "TALABARTE 0.85M - HERCULES", "qtd": "2", "qtdmin": "2"}, {"id": 1774806645728, "referencia": "AS-568-262 6984 IDX", "descricao": "CONECTOR DE TESTES SYNMAC-JONHON", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717760, "referencia": "n/a", "descricao": "OLHAL M12", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717761, "referencia": "n/a", "descricao": "OLHAL M16", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717762, "referencia": "n/a", "descricao": "PISTOLA APLICADOR DE SILICONE", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717763, "referencia": "n/a", "descricao": "PROTETOR DE ROSCA 6.5/8\"\" (XTM) (CAIXA )", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717764, "referencia": "n/a", "descricao": "ADAPTADOR HCR JRC", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717765, "referencia": "77033216", "descricao": "VALVULA DE FUNÇÃO 2/2 NORMALMENTE ABERTA 690 BAR", "qtd": "5", "qtdmin": "5"}, {"id": 1774806717766, "referencia": "77033213", "descricao": "VÁLVULA DE FUNÇÃO 3/2 NORMALMENTE FECHADA", "qtd": "4", "qtdmin": "3"}, {"id": 1774806717767, "referencia": "n/a", "descricao": "TRI PARTIDO + ANEL SPIROLOX WECO 1502", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717768, "referencia": "n/a", "descricao": "ADAPTADOR 1/4\"\"BSP X JIC 6", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717769, "referencia": "n/a", "descricao": "ADAPTADOR AUTO CLAVE MACHO 9/16\"\"MP X JIC 4", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717770, "referencia": "n/a", "descricao": "ADAPTADOR FÊMEA 1/4\"\"NPT X JIC 4 MACHO", "qtd": "6", "qtdmin": "6"}, {"id": 1774806717771, "referencia": "n/a", "descricao": "ADAPTADOR FÊMEA 1/4\"\"NPT X JIC 6 MACHO", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717772, "referencia": "n/a", "descricao": "ADAPTADOR FÊMEA JIC 6 X JIC 4 MACHO", "qtd": "8", "qtdmin": "8"}, {"id": 1774806717773, "referencia": "n/a", "descricao": "ADAPTADOR FÊMEA JIC3/4\"\" NPT X JIC 4", "qtd": "5", "qtdmin": "5"}, {"id": 1774806717774, "referencia": "n/a", "descricao": "UNIÃO FÊMEA JIC 4 X JIC 4", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717775, "referencia": "n/a", "descricao": "UNIÃO FÊMEA JIC 6 X JIC 6", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717776, "referencia": "n/a", "descricao": "UNIÃO JIC 4 X JIC 4", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717777, "referencia": "n/a", "descricao": "UNIÃO MACHO JIC 4 X JIC 6", "qtd": "10", "qtdmin": "10"}, {"id": 1774806717778, "referencia": "n/a", "descricao": "Y MÃO AMIGA 1\"\"", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717782, "referencia": "n/a", "descricao": "ACOPLAMENTO BOMBA HPU + CHAVETA", "qtd": "0", "qtdmin": "0"}, {"id": 1774806717783, "referencia": "n/a", "descricao": "AMORTECEDOR DA BOMBA HPU - VERMELHO/ROSA", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717784, "referencia": "n/a", "descricao": "CONECTOR DE TESTES HAWKE", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717786, "referencia": "n/a", "descricao": "EXTENSÃO ELÉTRICA 20A - 30 METROS", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717787, "referencia": "n/a", "descricao": "CONJUNTO LUBRIFIL INGERSOL RAND", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717788, "referencia": "n/a", "descricao": "FUNIL GRANDE COM ROSCA ADAPTAVÉL E BOMBONAS DE 200L", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717789, "referencia": "n/a", "descricao": "FUNIL PEQUENO LUB-55 LUBEFER", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717790, "referencia": "n/a", "descricao": "CINTO DE SEGURANÇA HERCULES HL012ACT_CA 39.991", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717791, "referencia": "n/a", "descricao": "MANGUEIRA 1/4\"\"JIC 10K - 1,5 METROS - AMARELA", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717792, "referencia": "n/a", "descricao": "CINTA CATRACA COM GANCHO \"\"J\"\" 0,38M X 5M - CAP 3TON", "qtd": "15", "qtdmin": "15"}, {"id": 1774806717793, "referencia": "n/a", "descricao": "Conexão de teste da Coflex", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717794, "referencia": "n/a", "descricao": "cabos elétricos PT HCR, PDG", "qtd": "2", "qtdmin": "2"}, {"id": 1774806717795, "referencia": "n/a", "descricao": "Estojos SFT", "qtd": "16", "qtdmin": "16"}, {"id": 1774806717796, "referencia": "n/a", "descricao": "Porca SFT", "qtd": "32", "qtdmin": "32"}, {"id": 1774806717797, "referencia": "n/a", "descricao": "conector de teste ODI", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717798, "referencia": "n/a", "descricao": "conector de teste sinmac", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717799, "referencia": "n/a", "descricao": "bomba elétrica utilizar com meg", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717800, "referencia": "n/a", "descricao": "1 MQC da SFT", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717801, "referencia": "77041483", "descricao": "SPINGSELE", "qtd": "4", "qtdmin": "4"}, {"id": 1774806717802, "referencia": "702645-12-11", "descricao": "SELO S ADAPTADOR HCR", "qtd": "3", "qtdmin": "3"}, {"id": 1774806717803, "referencia": "042000-01-21", "descricao": "PARBAK ADAPTADOR HCR", "qtd": "6", "qtdmin": "6"}, {"id": 1774806717804, "referencia": "n/a", "descricao": "MANGUEIRA COM BOMBA DE GRAXA", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717805, "referencia": "n/a", "descricao": "MAO AMIGA COM CONEXAO", "qtd": "3", "qtdmin": "3"}, {"id": 1774806717806, "referencia": "n/a", "descricao": "ANEL EXPIROLOX", "qtd": "1", "qtdmin": "1"}, {"id": 1774806717807, "referencia": "n/a", "descricao": "TORQUEADEIRAS", "qtd": "2", "qtdmin": "2"}],
-  consumiveis:    [{"id": 1774807002991, "item": "1", "identificacao": "CONSUMÍVEL", "referencia": "FP01PO110H003M", "descricao": "HP FILTER ELEMENT 3MM -LUBERFIL (OD 47MM X 152MM)", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807002992, "item": "2", "identificacao": "CONSUMÍVEL", "referencia": "FD01PO330H003M", "descricao": "LP FILTER ELEMENT 3UM - LUBRFIL (OD 90MM X 163MM)", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807002993, "item": "3", "identificacao": "CONSUMÍVEL", "referencia": "FP01PO160H003M", "descricao": "MP FILTER ELEMENT 3MM - LUBERFIL (OB 6933 X 115MM)", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807002994, "item": "4", "identificacao": "", "referencia": "", "descricao": "BOBINA PAPEL ANALISADOR DE PARTÍCULA - 5,6CM", "qtdpadrao": "4", "qtd": "4"}, {"id": 1774807002995, "item": "5", "identificacao": "", "referencia": "", "descricao": "CORDA 12MM EM NYLON TRANÇADO (100 METROS)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807002996, "item": "6", "identificacao": "", "referencia": "", "descricao": "ESCOVA DE AÇO ROTATIVA PARA ESMERILHADEIRA 4 1/2\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807002997, "item": "7", "identificacao": "", "referencia": "", "descricao": "FITA ADESIVA FILAMENTOSA POLIESTER TRANSPARENTE 48MM  50MTS TECTAP", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807002998, "item": "8", "identificacao": "", "referencia": "", "descricao": "FITA ISOLANTE", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807002999, "item": "9", "identificacao": "", "referencia": "", "descricao": "FITA ISOLANTE DE AUTO FUSÃO 3M 19 MM X 10 M", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807003000, "item": "10", "identificacao": "", "referencia": "", "descricao": "FITA ZEBRADA (VERMELHA E BRANCA)", "qtdpadrao": "15", "qtd": "15"}, {"id": 1774807003001, "item": "11", "identificacao": "", "referencia": "", "descricao": "LACRES NUMERADO", "qtdpadrao": "45", "qtd": "45"}, {"id": 1774807003002, "item": "12", "identificacao": "", "referencia": "", "descricao": "MARKEY AMARELO", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807003003, "item": "13", "identificacao": "", "referencia": "", "descricao": "MARKEY BRANCO", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807003004, "item": "14", "identificacao": "", "referencia": "", "descricao": "MORDENTE CUNHA HANG OFF", "qtdpadrao": "38", "qtd": "38"}, {"id": 1774807003005, "item": "15", "identificacao": "", "referencia": "", "descricao": "SACO DE TRAPO 25KG", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003006, "item": "16", "identificacao": "", "referencia": "", "descricao": "SAIA VERMELHA SEM GOLA - SALTECK - (SAIA DA BAIANA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003007, "item": "17", "identificacao": "", "referencia": "", "descricao": "TIRE UP - REIMOLD K115L - 540 X 13MM - 50 PÇS", "qtdpadrao": "50", "qtd": "50"}, {"id": 1774807003008, "item": "18", "identificacao": "", "referencia": "", "descricao": "TIRE UP - REIMOLD K12L - 200 X 3,6MM - 200 PÇS", "qtdpadrao": "200", "qtd": "200"}, {"id": 1774807003009, "item": "19", "identificacao": "", "referencia": "", "descricao": "TIRE UP - REIMOLD K80L - 940 X 8,9MM - 50 PÇS", "qtdpadrao": "50", "qtd": "50"}, {"id": 1774807003010, "item": "20", "identificacao": "", "referencia": "", "descricao": "TIRE UP - REIMOLD K55L - 390 X 7,6MM - 100 PÇS", "qtdpadrao": "100", "qtd": "100"}, {"id": 1774807003011, "item": "21", "identificacao": "", "referencia": "", "descricao": "WHIPCHECK SPANSET (NYLON)", "qtdpadrao": "33", "qtd": "33"}, {"id": 1774807003012, "item": "22", "identificacao": "", "referencia": "", "descricao": "PULVERIZADOR VONDER 500ML", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003013, "item": "23", "identificacao": "", "referencia": "", "descricao": "CAPA DE CHUVA AMARELA BRASCAMP 326 CA 2", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003014, "item": "24", "identificacao": "", "referencia": "", "descricao": "FRASCO REAGENTE NEUTRO GRADUADO C/ TAMPA 250ML", "qtdpadrao": "8", "qtd": "8"}, {"id": 1774807003015, "item": "25", "identificacao": "", "referencia": "", "descricao": "ESCOVA DE AÇO MANUAL", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807003016, "item": "26", "identificacao": "", "referencia": "", "descricao": "ALCOOL ISOPROPILICO - PA - 1 LT", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003017, "item": "27", "identificacao": "", "referencia": "", "descricao": "DESENGRIPANTE WD 40 OU WHITE LUB 300ML", "qtdpadrao": "15", "qtd": "15"}, {"id": 1774807003018, "item": "28", "identificacao": "", "referencia": "", "descricao": "GÁS REFRIGERANTE R134A 750 G", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003019, "item": "29", "identificacao": "", "referencia": "", "descricao": "GRAXA BOP WOM MAGNASEAL PLUS PN MSP-40", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003020, "item": "30", "identificacao": "", "referencia": "", "descricao": "GRAXA KOPR KOTE FF-1,0", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003021, "item": "31", "identificacao": "", "referencia": "", "descricao": "GRAXA MOLYGRAFIT AC", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003022, "item": "32", "identificacao": "", "referencia": "", "descricao": "GRAXA SHELL SHELL GADUS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003023, "item": "33", "identificacao": "", "referencia": "", "descricao": "LOCTITE 271 (TRAVA ROSCA) 50G", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003024, "item": "34", "identificacao": "", "referencia": "", "descricao": "LOCTITE 567 (VEDA ROSCA) 50G", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807003025, "item": "35", "identificacao": "", "referencia": "", "descricao": "LOCTITE 7649 ATIVADOR 150ML", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807003026, "item": "36", "identificacao": "", "referencia": "", "descricao": "MORLINA 10 - 20 LTS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003027, "item": "37", "identificacao": "", "referencia": "", "descricao": "ÓLEO LUBRIFICANTE - ISO VG 68 - 20 LTS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003028, "item": "38", "identificacao": "", "referencia": "", "descricao": "SILICONE ADESIVO ACÉTICO (TRANSPARENTE)", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807003029, "item": "39", "identificacao": "", "referencia": "", "descricao": "SPRAY LIMPA CONTATO ELETRICO ORBI 300ML", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003030, "item": "40", "identificacao": "", "referencia": "", "descricao": "VASELINA SOLIDA INDUSTRIAL (VONDER) 1KG", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003031, "item": "41", "identificacao": "", "referencia": "", "descricao": "ANEL DE VEDAÇÃO METÁLICO API BX-151 - INOX AISI 316 SS", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003032, "item": "42", "identificacao": "", "referencia": "", "descricao": "ANEL DE VEDAÇÃO METÁLICO API BX-154 - INOX AISI 316 SS", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003033, "item": "43", "identificacao": "", "referencia": "", "descricao": "ANEL DE VEDAÇÃO METÁLICO API BX-158 - INOX AISI 316 SS", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807003034, "item": "44", "identificacao": "", "referencia": "", "descricao": "ANEL DE VEDAÇÃO METÁLICO API BX-169 - INOX AISI 316 SS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807003035, "item": "45", "identificacao": "", "referencia": "", "descricao": "KIT PARAFUSO CWJ - DJUVIC - TEFLON BRANCO", "qtdpadrao": "25", "qtd": "25"}, {"id": 1774807003036, "item": "46", "identificacao": "77033209", "referencia": "4514763122-10", "descricao": "FILTROS 4514763122-10", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003037, "item": "47", "identificacao": "77033274", "referencia": "4514763122-30", "descricao": "FILTRO 4514763122-30", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003038, "item": "48", "identificacao": "77033273", "referencia": "4514763122-20", "descricao": "FILTRO 4514763122-20", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807003039, "item": "49", "identificacao": "", "referencia": "", "descricao": "FITA SILVER TAPE", "qtdpadrao": "13", "qtd": "13"}],
-  ferrmanual:     [{"id": 1774807289588, "item": "1", "identificacao": "", "referencia": "", "descricao": "DOBRADOR DE TUBO 1\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289589, "item": "2", "identificacao": "", "referencia": "", "descricao": "DOBRADOR DE TUBO 1/2\"\"", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289590, "item": "3", "identificacao": "", "referencia": "", "descricao": "JOGO DE TALHADEIRA TRAMONTINA, PULSÃO E SACA PINO", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289591, "item": "4", "identificacao": "", "referencia": "", "descricao": "PAQUIMETRO PADRÃO ANALÓGICO 300MM", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289592, "item": "5", "identificacao": "", "referencia": "", "descricao": "BOMBA PNEUMÁTICA GRAXA PROPULSORIA 20KG - BREMEN 8596", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289593, "item": "6", "identificacao": "", "referencia": "", "descricao": "ALICATE DE CORTE NBR9699", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289594, "item": "7", "identificacao": "", "referencia": "", "descricao": "ALICATE DE PRESSÃO 10\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289595, "item": "8", "identificacao": "", "referencia": "", "descricao": "ARCO DE SERRA", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289596, "item": "9", "identificacao": "", "referencia": "", "descricao": "BOLSA VONDER", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289597, "item": "10", "identificacao": "", "referencia": "", "descricao": "CABO T 3/4\"\" X 20\"\"", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289598, "item": "11", "identificacao": "", "referencia": "", "descricao": "CHAVE AJUSTÁVEL DE 12''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289599, "item": "12", "identificacao": "", "referencia": "", "descricao": "CHAVE AJUSTÁVEL DE 15''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289600, "item": "13", "identificacao": "", "referencia": "", "descricao": "CHAVE AJUSTÁVEL DE 6''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289601, "item": "14", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 1/2''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289602, "item": "15", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 1/4''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289603, "item": "16", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 3/16''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289604, "item": "17", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 3/4''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289605, "item": "18", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 3/8''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289606, "item": "19", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 5/16''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289607, "item": "20", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 5/32''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289608, "item": "21", "identificacao": "", "referencia": "", "descricao": "CHAVE ALLEN 5/8''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289609, "item": "22", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 1/16\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289610, "item": "23", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 1/2\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289611, "item": "24", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 1/4\"\"", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807289612, "item": "25", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 1/8\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289613, "item": "26", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 3/16\"\"", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289614, "item": "27", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 3/4\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289615, "item": "28", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 3/8\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289616, "item": "29", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 5/8\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289617, "item": "30", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1 7/8\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289618, "item": "31", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1\"\"", "qtdpadrao": "4", "qtd": "4"}, {"id": 1774807289619, "item": "32", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 1/2\"\"", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807289620, "item": "33", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 10MM", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807289621, "item": "34", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 11/16\"\"", "qtdpadrao": "3", "qtd": "4"}, {"id": 1774807289622, "item": "35", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 15/16\"\"", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807289623, "item": "36", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 2\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289624, "item": "37", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 3/4\"\"", "qtdpadrao": "4", "qtd": "4"}, {"id": 1774807289625, "item": "38", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 46MM", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289626, "item": "39", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 5/8\"\"", "qtdpadrao": "6", "qtd": "6"}, {"id": 1774807289627, "item": "40", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 7/8\"\"", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807289628, "item": "41", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA 9/16\"\"", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807289629, "item": "42", "identificacao": "", "referencia": "", "descricao": "CHAVE COMBINADA MM (10 À 24) KIT 8PÇS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289630, "item": "43", "identificacao": "", "referencia": "", "descricao": "CHAVE CORRENTE 12\"\" ", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289631, "item": "44", "identificacao": "", "referencia": "", "descricao": "CHAVE DE GRIFO 14''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289632, "item": "45", "identificacao": "", "referencia": "", "descricao": "CHAVE DE GRIFO 24''", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289633, "item": "46", "identificacao": "", "referencia": "", "descricao": "CHAVE DE IMPACTO 1 5/8'' (BOCA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289634, "item": "47", "identificacao": "", "referencia": "", "descricao": "CHAVE DE IMPACTO 1 5/8'' (ESTRELA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289635, "item": "48", "identificacao": "", "referencia": "", "descricao": "CHAVE DE IMPACTO 2 3/4'' (BOCA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289636, "item": "49", "identificacao": "", "referencia": "", "descricao": "CHAVE DE IMPACTO 2 3/4'' (ESTRELA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289637, "item": "50", "identificacao": "", "referencia": "", "descricao": "CHAVE DE IMPACTO 3 1/8\"\" (BOCA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289638, "item": "51", "identificacao": "", "referencia": "", "descricao": "EXTENSOR 3/4\"\" X 8\"\"'", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289639, "item": "52", "identificacao": "", "referencia": "", "descricao": "EXTENSOR PARA CHAVE DE IMPACTO 1/2\"\" X 5\"\"", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807289640, "item": "53", "identificacao": "", "referencia": "", "descricao": "JOGO ALICATE ANÉIS INTERNOS E EXTERNOS 4 PÇS", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289641, "item": "54", "identificacao": "", "referencia": "", "descricao": "JOGO DE CANIVETE ALLEN MM (7PÇS)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289642, "item": "55", "identificacao": "", "referencia": "", "descricao": "JOGO DE CHAVE ALLEN \"\"MM\"\"", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289643, "item": "56", "identificacao": "", "referencia": "", "descricao": "JOGO DE CHAVE TORX (T7 À 40) 9 PÇS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289644, "item": "57", "identificacao": "", "referencia": "", "descricao": "JOGO DE CHAVES CANHÃO COM 12 PEÇAS MM", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289645, "item": "58", "identificacao": "", "referencia": "", "descricao": "JOGO DE CHAVES DE FENDA SIMPLES E CRUZADA", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289646, "item": "59", "identificacao": "", "referencia": "", "descricao": "JOGO CHAVES FENDA SIMPLES CRUZADA ISOLADAS", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289647, "item": "60", "identificacao": "", "referencia": "", "descricao": "JOGO SOQUETE SEXTAVADOS 1/2'' - 25 PÇS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289648, "item": "61", "identificacao": "", "referencia": "", "descricao": "KIT MINIPEGADORES - SACA ORING (04 PÇS)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289649, "item": "62", "identificacao": "", "referencia": "", "descricao": "KIT RETERMINAÇÃO CABO RJS", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289650, "item": "63", "identificacao": "", "referencia": "", "descricao": "LAMINA DE SERRA BS1218 STARRETT", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807289651, "item": "64", "identificacao": "", "referencia": "", "descricao": "MALETA VONDER - CONEXÃO", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289652, "item": "65", "identificacao": "", "referencia": "", "descricao": "MARTELO DE BORRACHA CABO FIBRA", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289653, "item": "66", "identificacao": "", "referencia": "", "descricao": "SOQUETE 1 3/16\"\" / 30MM - SEXTAVADO", "qtdpadrao": "5", "qtd": "5"}, {"id": 1774807289654, "item": "67", "identificacao": "", "referencia": "", "descricao": "SOQUETE 1/2\"\" TORX 3/4'' (M-16) - PADRÃO E20", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289655, "item": "68", "identificacao": "", "referencia": "", "descricao": "SOQUETE 3/4\"\" X 1 13/16'' - SEXTAVADO", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289656, "item": "69", "identificacao": "", "referencia": "", "descricao": "SOQUETE 3/4\"\" X 1 5/8\"\" - SEXTAVADO / ESTRIADO", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289657, "item": "70", "identificacao": "", "referencia": "", "descricao": "SOQUETE DE 3/4\"\" COM SEXTAVADO 46MM", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289658, "item": "71", "identificacao": "", "referencia": "", "descricao": "TRENA DE 5M", "qtdpadrao": "2", "qtd": "2"}, {"id": 1774807289659, "item": "72", "identificacao": "", "referencia": "", "descricao": "JOGO RETÍFICA PNEUMÁTICA PUMA", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289660, "item": "73", "identificacao": "", "referencia": "", "descricao": "MARTELETE PNEUMÁTICO DA SFT - CAIXA AMARELA", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289661, "item": "74", "identificacao": "", "referencia": "", "descricao": "TORQUEADEIRA PNEUMÁTICA 1/2\"\" - PUMA", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289662, "item": "75", "identificacao": "", "referencia": "", "descricao": "CHAVE ESTRELA COM CATRACA 10/11MM - SATA", "qtdpadrao": "3", "qtd": "3"}, {"id": 1774807289663, "item": "76", "identificacao": "", "referencia": "", "descricao": "TALHA MANUAL COMPACTA 2000KG C/3M - 130290", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289664, "item": "77", "identificacao": "", "referencia": "", "descricao": "GIRO LED 10W 110/220V 54LEDS- 250655", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289665, "item": "78", "identificacao": "", "referencia": "", "descricao": "MORSA (TORNO DE BANCADA)", "qtdpadrao": "1", "qtd": "1"}, {"id": 1774807289666, "item": "79", "identificacao": "", "referencia": "", "descricao": "FERRO DE SOLDA PROFISSIONAL HIKARI 60W 220V", "qtdpadrao": "1", "qtd": "1"}],
-  quimicos:       [{"id": 1774962121453, "descricao": "BOMBA ENERPAC", "partnumber": "", "pntag": "D05825017C", "qtd": "1", "certificado": "", "validade": ""}, {"id": 1774962121454, "descricao": "CILINDRO RSL14 SERIAL 100604099V - HYDRATIGHT", "partnumber": "100205535", "pntag": "RSL6H", "qtd": "1", "certificado": "", "validade": ""}, {"id": 1774962121455, "descricao": "MANGUEIRA DUPLA 5M SERIAL 100601241 - HYDRATIGHT", "partnumber": "100613457", "pntag": "RSL6H", "qtd": "1", "certificado": "", "validade": ""}, {"id": 1774962121456, "descricao": "PERFIL BAIXO RSL14 - 3 1/8\"\" - HYDRATIHT ", "partnumber": "100205535", "pntag": "RSL6H", "qtd": "1", "certificado": "", "validade": ""}, {"id": 1774962121457, "descricao": "ANALIZADOR DE PARTICULAS BANCADA", "partnumber": "2197090-54", "pntag": "CONTRART19CB001", "qtd": "1", "certificado": "CCBL-M-3478", "validade": "2026-07-01"}, {"id": 1774962121458, "descricao": "TORQUIMETRO 150 - 800 NM", "partnumber": "", "pntag": "", "qtd": "1", "certificado": "CCBL-M-3233", "validade": "2026-10-01"}, {"id": 1774962121459, "descricao": "TORQUIMETRO ST 3/8\" (30 - 140 NM)", "partnumber": "", "pntag": "", "qtd": "1", "certificado": "", "validade": ""}, {"id": 1774962121460, "descricao": "GABARITO", "partnumber": "NA-01-CAM-4112", "pntag": "N/A", "qtd": "1", "certificado": "N/A", "validade": ""}],
-};
-const CONT_SUB_SEED = {"1": [6], "2": [3], "4": [5, 7, 8, 9], "16": [28, 29, 30, 31, 57], "23": [24, 25, 26, 27], "35": [36], "37": [38], "39": [40, 41, 43, 42, 46, 45, 47], "51": [52, 53, 54, 55, 56], "58": [69, 70, 71, 72, 73], "77": [68]};
+// Coloca na memória os dados de uma tabela (vindos do cache, da nuvem ou de um backup)
+function applyData(table, val){
+  if(table === 'lismat_v2'){
+    items = val || [];
+    items.forEach(it => { if(it.descricao) it.descricao = it.descricao.toUpperCase(); });
+  }
+  else if(table === 'lismat_v2_mangueiras') mangueiras = val || [];
+  else if(table === 'lismat_v2_cont_sub')   contSubitems = val || {};
+  else if(table === 'lismat_v2_config'){ if(val && Object.keys(val).length) config = val; }
+  else {
+    const tab = Object.keys(GENERIC_CFG).find(k => GENERIC_CFG[k].lsKey === table);
+    if(tab) genericData[tab] = val || [];
+  }
+}
+
+function refreshAll(){
+  loadConfig(); updateKPIs();
+  if(activeMainTab === 'loadout') renderLoadOut(); else applyFilters();
+}
+
+function renderSyncStatus(s){
+  const el = document.getElementById('sync-badge');
+  const [txt, cls] =
+      s.denied  ? ['Sem permissão para sincronizar', 'error']
+    : !s.online || s.failed ? [s.pending ? 'Sem conexão — alterações pendentes' : 'Sem conexão', 'error']
+    : !s.ready  ? ['Carregando…', '']
+    : s.pending ? ['Salvando…', '']
+    : ['Sincronizado', 'ok'];
+  el.textContent = txt;
+  el.className = 'sync-badge ' + cls;
+}
 
 async function initApp(){
-  FSDB.init();
+  document.getElementById('todayBadge').textContent = 'Hoje: ' + new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const role = _session.role;
+  document.body.classList.add(canEdit() ? `role-${role}` : 'role-user');
+  const partes = (_session.name || _session.email || '').trim().split(/\s+/);
+  const nome = partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : partes[0];
+  const roleLabels = { admin: 'Admin', supervisor: 'Supervisor', user: 'Usuário' };
+  document.getElementById('header-user').innerHTML = `${esc(nome)}<span class="role-pill role-pill-${esc(role)}">${esc(roleLabels[role] || role)}</span>`;
 
-  function lsGet(key){ try{ const s=localStorage.getItem(key); return s?JSON.parse(s):null; }catch(e){ return null; } }
-
-  async function safeLoad(key, fallback){
-    let val = null;
-    try{ val = await IDB.migrateLS(key); }catch(e){}
-    if(val === null) val = lsGet(key);
-    return val !== null ? val : fallback;
+  // Fase 1: mostra a cópia local
+  let ws = null;
+  try{ ws = JSON.parse(localStorage.getItem('pcm_workspaces')||'[]').find(w => w.id === _activeWsId); }catch(e){}
+  config = { sonda:ws?.sonda||'', poco:ws?.poco||'', op:ws?.op||'', tag:ws?.tag||'', sup:ws?.sup||'', equipe:'' };
+  await IDB.open();
+  const byKey = {};
+  for(const table of WS_TABLES){
+    byKey[_wsKey(table)] = table;
+    applyData(table, await Sync.load(_wsKey(table)));
   }
+  document.querySelector('[data-col="diasEND"]')?.classList.add('sort-asc');
+  refreshAll();
 
-  // ── FASE 1: Renderizar imediatamente com dados locais ─────────────────────
-  try{ await IDB.open(); }catch(e){}
-  function lsOrDefault(key, def){ const v=lsGet(key); return v!==null?v:def; }
-  const _wsObj = _activeWsId
-    ? (JSON.parse(localStorage.getItem('pcm_workspaces')||'[]').find(w => w.id === _activeWsId) || null)
-    : null;
-  const _cfgDefault = _wsObj
-    ? {sonda:_wsObj.sonda||'', poco:_wsObj.poco||'', op:_wsObj.op||'', tag:_wsObj.tag||'', sup:_wsObj.sup||'', equipe:''}
-    : {sonda:'NS-39',poco:'8-MRO-35DA-RJS',op:'ITH',tag:'CCB-465',sup:'DOUGLAS DIAS / SAT2',equipe:''};
-
-  items        = lsOrDefault(_wsKey('lismat_v2'),            lsOrDefault('lismat_v2', SEED));
-  mangueiras   = lsOrDefault(_wsKey('lismat_v2_mangueiras'), lsOrDefault('lismat_v2_mangueiras', MANGUEIRAS_SEED));
-  config       = lsOrDefault(_wsKey('lismat_v2_config'),     _cfgDefault);
-  contSubitems = lsOrDefault(_wsKey('lismat_v2_cont_sub'),   lsOrDefault('lismat_v2_cont_sub', CONT_SUB_SEED));
-  for(const k of Object.keys(GENERIC_CFG)){
-    genericData[k] = lsOrDefault(_wsKey(GENERIC_CFG[k].lsKey), lsOrDefault(GENERIC_CFG[k].lsKey, GENERIC_SEED[k] || []));
-  }
-  nextId = (items.length ? Math.max(...items.map(i=>i.id)) : 0) + 1;
-
-  // Migração: converter descrições para maiúsculas
-  let _migrated = false;
-  items.forEach(it=>{ if(it.descricao && it.descricao !== it.descricao.toUpperCase()){ it.descricao = it.descricao.toUpperCase(); _migrated = true; } });
-  if(_migrated) saveData();
-
-  // Persistir dados no localStorage (garante que home.html veja os KPIs)
-  try{
-    localStorage.setItem(_wsKey('lismat_v2'), JSON.stringify(items));
-    localStorage.setItem(_wsKey('lismat_v2_mangueiras'), JSON.stringify(mangueiras));
-    localStorage.setItem(_wsKey('lismat_v2_cont_sub'), JSON.stringify(contSubitems));
-    Object.keys(GENERIC_CFG).forEach(k => {
-      localStorage.setItem(_wsKey(GENERIC_CFG[k].lsKey), JSON.stringify(genericData[k]));
-    });
-    // Chave global como fallback para workspaces não visitados
-    if(!localStorage.getItem('lismat_v2')){
-      localStorage.setItem('lismat_v2', JSON.stringify(SEED));
-    }
-  }catch(e){ console.warn('localStorage save failed:', e); }
-
-  // Renderizar com dados locais imediatamente
-  try{
-    const badge = document.getElementById('todayBadge');
-    if(badge) badge.textContent = 'Hoje: ' + new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-    const _sess = JSON.parse(sessionStorage.getItem('pcm_session') || 'null');
-    const _userEl = document.getElementById('header-user');
-    const _userRole = _sess?.role || 'user';
-    document.body.classList.add(`role-${_userRole}`);
-    if(_userEl && _sess){
-      const _parts = (_sess.name || _sess.email || '').trim().split(/\s+/);
-      const _nome = _parts.length > 1 ? `${_parts[0]} ${_parts[_parts.length - 1]}` : _parts[0];
-      const _roleLabels = { admin: 'Admin', supervisor: 'Supervisor', user: 'Usuário' };
-      _userEl.innerHTML = `${_nome}<span class="role-pill role-pill-${_userRole}">${_roleLabels[_userRole] || _userRole}</span>`;
-    }
-    loadConfig(); updateKPIs(); applyFilters(); renderMangueiras();
-    Object.keys(GENERIC_CFG).forEach(k => renderGenericTab(k));
-    const th = document.querySelector('[data-col="diasEND"]');
-    if(th) th.classList.add('sort-asc');
-  }catch(e){ console.error('Render local error:', e); }
-
-  // ── FASE 2: Sincronizar com Firestore em background (aguarda auth) ────────
-  (async () => {
-    await _authReadyPromise;
-    try {
-      const [fsItems, fsMang, fsCfg, fsContSub] = await Promise.all([
-        FSDB.get(_wsKey('lismat_v2')),
-        FSDB.get(_wsKey('lismat_v2_mangueiras')),
-        FSDB.get(_wsKey('lismat_v2_config')),
-        FSDB.get(_wsKey('lismat_v2_cont_sub')),
-      ]);
-
-      let changed = false;
-
-      if (Array.isArray(fsItems)) {
-        items = fsItems;
-        try{ localStorage.setItem(_wsKey('lismat_v2'), JSON.stringify(items)); }catch(e){}
-        nextId = (items.length ? Math.max(...items.map(i=>i.id)) : 0) + 1;
-        changed = true;
-      } else {
-        FSDB.set(_wsKey('lismat_v2'), items);
-      }
-
-      if (Array.isArray(fsMang)) {
-        mangueiras = fsMang;
-        try{ localStorage.setItem(_wsKey('lismat_v2_mangueiras'), JSON.stringify(mangueiras)); }catch(e){}
-        changed = true;
-      } else {
-        FSDB.set(_wsKey('lismat_v2_mangueiras'), mangueiras);
-      }
-
-      if (fsCfg && typeof fsCfg === 'object' && Object.keys(fsCfg).length > 0) {
-        config = fsCfg;
-        try{ localStorage.setItem(_wsKey('lismat_v2_config'), JSON.stringify(config)); }catch(e){}
-        changed = true;
-      } else {
-        FSDB.set(_wsKey('lismat_v2_config'), config);
-      }
-
-      if (fsContSub && typeof fsContSub === 'object') {
-        contSubitems = fsContSub;
-        try{ localStorage.setItem(_wsKey('lismat_v2_cont_sub'), JSON.stringify(contSubitems)); }catch(e){}
-      } else {
-        FSDB.set(_wsKey('lismat_v2_cont_sub'), contSubitems);
-      }
-
-      if (changed) {
-        loadConfig(); updateKPIs(); applyFilters(); renderMangueiras();
-      }
-
-      for (const k of Object.keys(GENERIC_CFG)) {
-        const fsGeneric = await FSDB.get(_wsKey(GENERIC_CFG[k].lsKey));
-        if (Array.isArray(fsGeneric)) {
-          genericData[k] = fsGeneric;
-          try{ localStorage.setItem(_wsKey(GENERIC_CFG[k].lsKey), JSON.stringify(genericData[k])); }catch(e){}
-          if (changed) renderGenericTab(k);
-        } else {
-          FSDB.set(_wsKey(GENERIC_CFG[k].lsKey), genericData[k]);
-        }
-      }
-    } catch(e) { console.warn('Firestore sync error:', e); }
-  })();
-
+  // Fase 2: acompanha a nuvem em tempo real
+  Sync.start({
+    db: firebase.firestore(),
+    canWrite: canEdit(),
+    onChange: (key, val) => { applyData(byKey[key], val); refreshAll(); },
+    onStatus: renderSyncStatus,
+  });
 }
+
+window.addEventListener('beforeunload', e => { if(Sync.hasPending()) e.preventDefault(); });
 
 function toggleSidebar(){
   const sb = document.getElementById('sidebar');
@@ -4521,7 +3196,7 @@ function _solicRenderLeft(){
     return;
   }
 
-  list.innerHTML = avail.map(r => `
+  list.innerHTML = avail.map(escObj).map(r => `
     <div class="dd-item" draggable="true" data-id="${r.id}"
       ondragstart="solicDragStart(event,${r.id},'left')"
       ondragend="solicDragEnd(event)">
@@ -4545,7 +3220,7 @@ function _solicRenderRight(){
   }
 
   list.innerHTML = _solicSelected.map(sel => {
-    const r = (genericData['sobressalentes'] || []).find(x => x.id === sel.id);
+    const r = escObj((genericData['sobressalentes'] || []).find(x => x.id === sel.id));
     if(!r) return '';
     return `
     <div class="dd-item" draggable="true" data-id="${r.id}"
@@ -4668,11 +3343,12 @@ function solicExportarExcel(){
   const itens = _solicGetItens();
   if(!itens.length){ showToast('Selecione pelo menos um item.','warn'); return; }
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const cfgX    = escObj(config);
   const logoUrl = 'https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg';
   const th = s => `<th style="background:#003087;color:#fff;padding:9px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;white-space:nowrap;">${s}</th>`;
   const td = (s,e='') => `<td style="padding:8px 12px;border:1px solid #dde4f0;font-size:11px;${e}">${s||'—'}</td>`;
 
-  const linhas = itens.map((it,i) => `
+  const linhas = itens.map(escObj).map((it,i) => `
     <tr style="background:${i%2===0?'#fff':'#f9fbff'}">
       ${td(String(i+1).padStart(2,'0'),'text-align:center;color:#6b7280;font-family:monospace;')}
       ${td(it.referencia||'—','font-family:monospace;color:#003087;font-weight:600;')}
@@ -4691,7 +3367,7 @@ function solicExportarExcel(){
       <span style="color:#fff;font-size:16px;font-weight:700;margin-left:14px;vertical-align:middle;">SOLICITAÇÃO DE SOBRESSALENTES</span>
     </td></tr>
     <tr><td style="background:#f0f4fb;padding:7px 20px;font-size:11px;color:#5a6a80;border-bottom:1px solid #dde4f0;">
-      Sonda: <b>${config.sonda||'—'}</b> · Poço: <b>${config.poco||'—'}</b> · Operação: <b>${config.op||'—'}</b> · Supervisor: <b>${config.sup||'—'}</b> · Data: <b>${today}</b> · Itens: <b>${itens.length}</b>
+      Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Supervisor: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Itens: <b>${itens.length}</b>
     </td></tr>
   </table>
   <table style="width:100%;border-collapse:collapse;">
@@ -4712,26 +3388,14 @@ function solicExportarExcel(){
 
 document.getElementById('solicitarModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeSolicitarModal(); });
 
-// Inicializa Firebase antes de usar firebase.auth()
-if (!firebase.apps.length) firebase.initializeApp({
-  apiKey: "AIzaSyCU_2HPubm_C7o3QrsGLvLKsh2FaZZFOXo",
-  authDomain: "pcm-2-0.firebaseapp.com",
-  projectId: "pcm-2-0",
-  storageBucket: "pcm-2-0.firebasestorage.app",
-  messagingSenderId: "541983140468",
-  appId: "1:541983140468:web:8ff0c46c73ecb5e8823f21"
-});
-
-// Auth guard — resolve promise when authenticated, redirect otherwise
-let _authReadyResolve;
-const _authReadyPromise = new Promise(r => { _authReadyResolve = r; });
+if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+let _started = false;
 firebase.auth().onAuthStateChanged(user => {
   if (!user) { location.href = 'login.html'; return; }
-  if (!sessionStorage.getItem('pcm_session')) { location.href = 'home.html'; return; }
-  _authReadyResolve(user);
+  // A Home confere o perfil no servidor e grava a sessão
+  if (!_session || _session.uid !== user.uid || !_activeWsId) { location.href = 'home.html'; return; }
+  if (!_started) { _started = true; initApp(); }
 });
-
-initApp();
 </script>
 </body>
 </html>

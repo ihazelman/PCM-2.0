@@ -3,20 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2.1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<title>PCM — Home</title>
+<script src="js/common.js?v=2.1"></script>
+<title>PCM 2.1 — Home</title>
 <style>
-/* ── Welcome bar ────────────────────────────────────────────────────────── */
-.welcome-bar {
-  background: var(--white); border-bottom: 1px solid var(--border);
-  padding: 13px 28px;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.welcome-text { font-family: var(--font-ui); font-size: var(--fs-md); color: var(--text2); }
-.welcome-text b { color: var(--navy); font-weight: 700; }
 .ws-count {
   font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
   background: var(--navy3); color: var(--navy);
@@ -174,6 +167,8 @@
 }
 .role-badge.admin      { background: #ede9fe; color: #7c3aed; }
 .role-badge.supervisor { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.role-badge.pending    { background: #fef3c7; color: #92400e; }
+.role-badge.blocked    { background: #fee2e2; color: #b91c1c; }
 .role-badge.user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 
 /* ── Empty state ────────────────────────────────────────────────────────── */
@@ -185,30 +180,24 @@
 .empty-state h3 { font-family: var(--font-ui); font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
 .empty-state p  { font-family: var(--font-ui); font-size: var(--fs-md); }
 </style>
+<link rel="stylesheet" href="css/theme.css?v=2.1">
 </head>
 <body>
 
 <!-- HEADER -->
 <header class="header">
   <div class="header-left">
-    <div class="logo-wrap">
-      <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg"
-           alt="SLB OneSubsea"
-           onerror="this.onerror=null;this.style.display='none';document.getElementById('logo-fb').style.display='block'">
-      <span id="logo-fb" style="display:none;font-size:18px;font-weight:800;color:#fff;letter-spacing:-.02em;">
-        SLB <span style="color:#FF6B00">OneSubsea</span>
-      </span>
-    </div>
+    <div class="logo-wrap"><img src="img/logo.png" alt="SLB OneSubsea"></div>
     <div class="header-divider"></div>
     <div class="header-text">
-      <h1>PLANEJAMENTO E CONTROLE DE MATERIAIS OFFSHORE</h1>
+      <h1 title="Planejamento e Controle de Materiais Offshore">CONTROLE DE MATERIAIS</h1>
     </div>
   </div>
   <div class="header-right">
     <span class="badge-admin" id="admin-badge"      style="display:none">&#9679; Admin</span>
     <span class="badge-admin" id="supervisor-badge" style="display:none;background:linear-gradient(135deg,#1d4ed8,#3b82f6)">&#9679; Supervisor</span>
     <span class="header-badge" id="user-badge"></span>
-    <button class="btn btn-ghost btn-header" id="btn-users" style="display:none;margin-right:6px;" onclick="openUsersModal()">
+    <button class="btn btn-ghost btn-header" id="btn-users" style="display:none" onclick="openUsersModal()">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
         <circle cx="9" cy="7" r="4"/>
@@ -225,17 +214,42 @@
       </svg>
       Sair
     </button>
+    <button class="theme-btn" type="button" onclick="toggleTheme()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro"><svg class="ic moon" width="18" height="18" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ic sun" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </div>
+  <svg class="header-tab" viewBox="0 0 151 27" aria-hidden="true"><path d="M0 0H151V24H50C34 24 30 1.5 14 1.5H0Z"/><path d="M0 1.5H14C30 1.5 34 24.5 50 24.5H151"/><text x="78" y="16">V 2.1</text></svg>
 </header>
 
-<!-- WELCOME BAR -->
-<div class="welcome-bar">
-  <span class="welcome-text">Olá, <b id="user-name">—</b>! Selecione um workspace para continuar.</span>
-  <span class="ws-count" id="ws-count">0 workspaces</span>
-</div>
+<main class="home-main">
+  <section class="hero" aria-label="Resumo">
+    <div class="hero-main">
+      <span class="hero-ic"><svg class="ic" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+      <div style="min-width:0">
+        <div class="hero-title">Olá, <span id="user-name">—</span>!</div>
+        <div class="hero-sub">Selecione um workspace para continuar.</div>
+        
+      </div>
+    </div>
+    <div class="hero-prog">
+      <div class="hero-prog-top"><span>Validade END em dia, em todos os workspaces</span><b id="hero-pct">—</b></div>
+      <div class="prog"><div class="prog-bar" id="hero-bar"></div></div>
+      <div class="hero-hint" id="hero-hint"></div>
+    </div>
+  </section>
+  <div class="kpi-row">
+    <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="kpi-value" id="sum-ws">—</span><span class="kpi-label">Workspaces</span><span class="kpi-desc">Operações cadastradas</span></div>
+    <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="kpi-value" id="sum-total">—</span><span class="kpi-label">Total de itens</span><span class="kpi-desc">Material DPR</span></div>
+    <div class="kpi k-expired"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="kpi-value" id="sum-exp">—</span><span class="kpi-label">Vencidos</span><span class="kpi-desc">Validade END</span></div>
+    <div class="kpi k-warning"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="kpi-value" id="sum-warn">—</span><span class="kpi-label">Atenção</span><span class="kpi-desc">Vencem em até 60 dias</span></div>
+    <div class="kpi k-ok"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg></span><span class="kpi-value" id="sum-ok">—</span><span class="kpi-label">Válidos</span><span class="kpi-desc">Mais de 60 dias</span></div>
+  </div>
+  <div class="section-head">
+    <div class="card-title">Workspaces</div>
+    <span class="ws-count" id="ws-count">0 workspaces</span>
+  </div>
 
 <!-- GRID -->
 <div class="ws-grid" id="ws-grid"></div>
+</main>
 
 <!-- MODAL: Novo / Editar Workspace -->
 <div class="modal-overlay" id="wsModal">
@@ -273,7 +287,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeWsModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="saveWorkspace()">
+      <button class="btn btn-primary" id="btn-save-ws" onclick="saveWorkspace()">
         <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M13.5 3.5L6 11 2.5 7.5 1 9l5 5 9-9z"/></svg>
         Salvar
       </button>
@@ -336,44 +350,44 @@
 
 <script>
 // ── Firebase init ─────────────────────────────────────────────────────────
-const _FB_CFG = {
-  apiKey: "AIzaSyCU_2HPubm_C7o3QrsGLvLKsh2FaZZFOXo",
-  authDomain: "pcm-2-0.firebaseapp.com",
-  projectId: "pcm-2-0",
-  storageBucket: "pcm-2-0.firebasestorage.app",
-  messagingSenderId: "541983140468",
-  appId: "1:541983140468:web:8ff0c46c73ecb5e8823f21"
-};
-if (!firebase.apps.length) firebase.initializeApp(_FB_CFG);
+if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
 const _fbAuth = firebase.auth();
 const _fbDB   = firebase.firestore();
 
-// ── Firebase Firestore (data layer) ───────────────────────────────────────
-const FSDB = (() => {
-  let db = null;
-  const COL = 'pcm_data';
-  function init() {
-    try { db = _fbDB; } catch(e) { console.warn('FSDB init:', e); }
+// ── Lista de workspaces (documento único, alterado sempre por transação) ────
+const _wsRef = _fbDB.collection(DATA_COL).doc('pcm_workspaces');
+
+// Aplica "change" sobre a lista que está na nuvem, nunca sobre a cópia local
+async function updateWorkspaces(change){
+  const list = await _fbDB.runTransaction(async tx => {
+    const snap = await tx.get(_wsRef);
+    const next = change(snap.exists ? (snap.data()._arr || []) : getWorkspaces(), tx);
+    tx.set(_wsRef, { _arr: JSON.parse(JSON.stringify(next)) });
+    return next;
+  });
+  cacheWorkspaces(list);
+  render();
+}
+
+async function syncWorkspaces(){
+  const snap = await _wsRef.get({ source: 'server' }); // sem conexão: erro, e nada é gravado
+  if(!snap.exists){
+    if(isAdmin && getWorkspaces().length) await updateWorkspaces(list => list);
+    return;
   }
-  async function set(key, val) {
-    if (!db) return;
-    try {
-      const clean = JSON.parse(JSON.stringify(val));
-      const doc = Array.isArray(clean) ? { _arr: clean } : { ...clean };
-      await db.collection(COL).doc(key).set(doc);
-    } catch(e) { console.warn('FSDB.set:', key, e); }
-  }
-  async function get(key) {
-    if (!db) return null;
-    try {
-      const snap = await db.collection(COL).doc(key).get();
-      if (!snap.exists) return null;
-      const d = snap.data();
-      return '_arr' in d ? d._arr : d;
-    } catch(e) { console.warn('FSDB.get:', key, e); return null; }
-  }
-  return { init, set, get };
-})();
+  const list = snap.data()._arr || [];
+  cacheWorkspaces(list);
+  render();
+  await Promise.all(list.map(async ws => {
+    const key = 'lismat_v2_' + ws.id;
+    if(localStorage.getItem(DIRTY + key)) return; // há alterações locais ainda não enviadas
+    try{
+      const s = await _fbDB.collection(DATA_COL).doc(key).get();
+      if(s.exists) localStorage.setItem(key, JSON.stringify(s.data()._arr || []));
+    }catch(e){ console.warn('KPIs:', key, e); }
+  }));
+  render();
+}
 
 // ── Auth guard ────────────────────────────────────────────────────────────
 let isAdmin = false;
@@ -382,63 +396,63 @@ let _currentUserEmail = '';
 
 document.body.style.display = 'none';
 
+function showProfile(p){
+  isAdmin = p.role === 'admin';
+  _currentUserEmail = p.email || '';
+  document.getElementById('user-name').textContent  = p.name || p.email;
+  document.getElementById('user-badge').textContent = _currentUserEmail;
+  if(isAdmin){
+    document.getElementById('admin-badge').style.display = 'inline-flex';
+    document.getElementById('btn-users').style.display   = 'inline-flex';
+  } else if(p.role === 'supervisor'){
+    document.getElementById('supervisor-badge').style.display = 'inline-flex';
+  }
+}
+
+async function denyAccess(motivo){
+  sessionStorage.clear();
+  try{ await _fbAuth.signOut(); }catch(e){}
+  location.href = 'login.html?motivo=' + motivo;
+}
+
+let _leaving = false;
 _fbAuth.onAuthStateChanged(async user => {
-  if (!user) { location.href = 'login.html'; return; }
+  if(_leaving) return;
+  if(!user){ location.href = 'login.html'; return; }
   _currentUserUID = user.uid;
 
-  try {
-    const snap = await _fbDB.collection('pcm_users').doc(user.uid).get();
-    const profile = snap.exists ? snap.data() : { name: user.email, role: 'user', email: user.email };
-    isAdmin = profile.role === 'admin';
-    _currentUserEmail = profile.email || user.email;
-    document.getElementById('user-name').textContent  = profile.name  || user.email;
-    document.getElementById('user-badge').textContent = _currentUserEmail;
-    if (isAdmin) {
-      document.getElementById('admin-badge').style.display      = 'inline-flex';
-      document.getElementById('btn-users').style.display        = 'inline-flex';
-    } else if (profile.role === 'supervisor') {
-      document.getElementById('supervisor-badge').style.display = 'inline-flex';
+  let profile;
+  try{
+    const ref  = _fbDB.collection('pcm_users').doc(user.uid);
+    const snap = await ref.get();
+    if(snap.exists) profile = { email: user.email, ...snap.data() };
+    else {
+      // Conta sem perfil: entra na fila de aprovação do administrador
+      profile = { email: user.email, name: user.email, role: 'pending' };
+      try{ await ref.set(profile); }catch(e){ console.warn('Perfil pendente:', e); }
     }
-    sessionStorage.setItem('pcm_session', JSON.stringify({ email: _currentUserEmail, name: profile.name, role: profile.role, uid: user.uid }));
-  } catch(e) {
-    const cached = JSON.parse(sessionStorage.getItem('pcm_session') || 'null');
-    if (cached) {
-      isAdmin = cached.role === 'admin';
-      _currentUserEmail = cached.email || user.email;
-      document.getElementById('user-name').textContent  = cached.name  || cached.email;
-      document.getElementById('user-badge').textContent = cached.email || '';
-      if (isAdmin) {
-        document.getElementById('admin-badge').style.display      = 'inline-flex';
-        document.getElementById('btn-users').style.display        = 'inline-flex';
-      } else if (cached.role === 'supervisor') {
-        document.getElementById('supervisor-badge').style.display = 'inline-flex';
-      }
-    }
+  }catch(e){
+    // Sem conexão: usa a sessão desta aba, se for do mesmo usuário
+    console.warn('Perfil:', e);
+    let cached = null;
+    try{ cached = JSON.parse(sessionStorage.getItem('pcm_session')); }catch(_){}
+    if(!cached || cached.uid !== user.uid){ _leaving = true; return denyAccess('conexao'); }
+    profile = cached;
+  }
+  if(!['admin','supervisor','user'].includes(profile.role)){
+    _leaving = true;
+    return denyAccess(profile.role === 'blocked' ? 'bloqueado' : 'pendente');
   }
 
+  sessionStorage.setItem('pcm_session', JSON.stringify({ email: profile.email, name: profile.name, role: profile.role, uid: user.uid }));
+  showProfile(profile);
   document.body.style.display = '';
-  FSDB.init();
   render();
-
-  try {
-    const fsWs = await FSDB.get('pcm_workspaces');
-    if (Array.isArray(fsWs) && fsWs.length > 0) {
-      localStorage.setItem('pcm_workspaces', JSON.stringify(fsWs));
-      render();
-      // Carrega dados de item de cada workspace para calcular KPIs
-      await Promise.all(fsWs.map(ws =>
-        FSDB.get('lismat_v2_' + ws.id).then(fsItems => {
-          if(Array.isArray(fsItems)){
-            try{ localStorage.setItem('lismat_v2_' + ws.id, JSON.stringify(fsItems)); }catch(e){}
-          }
-        }).catch(() => {})
-      ));
-      render(); // Re-renderiza com KPIs atualizados
-    } else {
-      const local = getWorkspaces();
-      if (local.length > 0) FSDB.set('pcm_workspaces', local);
-    }
-  } catch(e) { console.warn('Firestore workspaces sync:', e); }
+  try{ await syncWorkspaces(); }
+  catch(e){
+    console.warn('Workspaces:', e);
+    showToast('Não foi possível atualizar os workspaces. Exibindo a cópia local.', 'error');
+  }
 });
 
 function doLogout(){
@@ -450,10 +464,7 @@ function doLogout(){
 
 // ── Workspace storage ─────────────────────────────────────────────────────
 function getWorkspaces(){ try{ return JSON.parse(localStorage.getItem('pcm_workspaces')||'[]'); }catch(e){ return []; } }
-function saveWorkspaces(list){
-  localStorage.setItem('pcm_workspaces', JSON.stringify(list));
-  FSDB.set('pcm_workspaces', list);
-}
+function cacheWorkspaces(list){ localStorage.setItem('pcm_workspaces', JSON.stringify(list)); }
 
 // ── KPI calc (lê items do workspace) ─────────────────────────────────────
 function calcKPIs(wsId){
@@ -462,12 +473,10 @@ function calcKPIs(wsId){
     const raw = localStorage.getItem(k1) || null;
     const items = raw ? JSON.parse(raw) : [];
     if(!Array.isArray(items)) return { total:0, exp:0, warn:0, ok:0 };
-    const today = new Date(); today.setHours(0,0,0,0);
     let exp=0, warn=0, ok=0;
     items.forEach(it => {
-      if(it.semValidade || !it.validadeEND) return;
-      const d    = new Date(it.validadeEND + 'T00:00:00');
-      const dias = Math.round((d - today) / 86400000);
+      const dias = it.semValidade ? null : calcDaysFrom(it.validadeEND);
+      if(dias === null) return;
       if(dias < 0)        exp++;
       else if(dias <= 60) warn++;
       else                ok++;
@@ -480,14 +489,18 @@ function fmtDate(ts){
   return new Date(ts).toLocaleDateString('pt-BR',{ day:'2-digit', month:'2-digit', year:'numeric' });
 }
 
-function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
 // ── Render ────────────────────────────────────────────────────────────────
 function render(){
   const list  = getWorkspaces();
   const grid  = document.getElementById('ws-grid');
   const badge = document.getElementById('ws-count');
   badge.textContent = list.length + ' workspace' + (list.length !== 1 ? 's' : '');
+
+  const kpis = list.map(ws => calcKPIs(ws.id));
+  const sum  = k => kpis.reduce((n, x) => n + x[k], 0);
+  document.getElementById('sum-ws').textContent = list.length;
+  ['total','exp','warn','ok'].forEach(k => { document.getElementById('sum-' + k).textContent = sum(k); });
+  renderHeroProgress(sum('exp'), sum('warn'), sum('ok'));
 
   let html = '';
 
@@ -503,10 +516,10 @@ function render(){
       </div>`;
   }
 
-  list.forEach(ws => {
-    const kpi = calcKPIs(ws.id);
+  list.forEach((ws, i) => {
+    const kpi = kpis[i];
     html += `
-    <div class="ws-card" onclick="openWorkspace('${ws.id}')">
+    <div class="ws-card" onclick="openWorkspace('${esc(ws.id)}')">
       <div class="ws-card-stripe"></div>
       <div class="ws-card-body">
         <div class="ws-sonda">
@@ -544,19 +557,19 @@ function render(){
         <span class="ws-date">Criado ${fmtDate(ws.criadoEm)}</span>
         <div class="ws-actions" onclick="event.stopPropagation()">
           ${isAdmin ? `
-          <button class="btn-icon" title="Editar" onclick="editWorkspace('${ws.id}')">
+          <button class="btn-icon" title="Editar" onclick="editWorkspace('${esc(ws.id)}')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
             </svg>
           </button>
-          <button class="btn-icon del" title="Excluir" onclick="askDelete('${ws.id}')">
+          <button class="btn-icon del" title="Excluir" onclick="askDelete('${esc(ws.id)}')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
               <path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
             </svg>
           </button>` : ''}
-          <button class="btn-open" onclick="openWorkspace('${ws.id}')">Abrir →</button>
+          <button class="btn-open" onclick="openWorkspace('${esc(ws.id)}')">Abrir →</button>
         </div>
       </div>
     </div>`;
@@ -603,34 +616,22 @@ function editWorkspace(id){
   if(ws) openWsModal(ws);
 }
 
-function saveWorkspace(){
-  const sonda = document.getElementById('ws-sonda').value.trim();
-  const poco  = document.getElementById('ws-poco').value.trim();
-  if(!sonda || !poco){ showToast('Sonda e Poço são obrigatórios.','warn'); return; }
+async function saveWorkspace(){
+  const val = id => document.getElementById(id).value.trim();
+  const dados = { sonda: val('ws-sonda'), poco: val('ws-poco'), op: val('ws-op'), tag: val('ws-tag'), sup: val('ws-sup') };
+  if(!dados.sonda || !dados.poco){ showToast('Sonda e Poço são obrigatórios.','warn'); return; }
 
-  const list = getWorkspaces();
-  if(editingWsId){
-    const idx = list.findIndex(w => w.id === editingWsId);
-    if(idx >= 0) list[idx] = { ...list[idx], sonda, poco,
-      op:  document.getElementById('ws-op').value.trim(),
-      tag: document.getElementById('ws-tag').value.trim(),
-      sup: document.getElementById('ws-sup').value.trim(),
-    };
-  } else {
-    list.push({
-      id: 'ws_' + Date.now(),
-      sonda, poco,
-      op:       document.getElementById('ws-op').value.trim(),
-      tag:      document.getElementById('ws-tag').value.trim(),
-      sup:      document.getElementById('ws-sup').value.trim(),
-      criadoEm: Date.now(),
-    });
-  }
-
-  saveWorkspaces(list);
-  closeWsModal();
-  render();
-  showToast(editingWsId ? 'Workspace atualizado.' : 'Workspace criado com sucesso!', 'success');
+  const id = editingWsId, btn = document.getElementById('btn-save-ws');
+  const novo = { id: 'ws_' + newId(), ...dados, criadoEm: Date.now() };
+  btn.disabled = true;
+  try{
+    await updateWorkspaces(list => id ? list.map(w => w.id === id ? {...w, ...dados} : w) : [...list, novo]);
+    closeWsModal();
+    showToast(id ? 'Workspace atualizado.' : 'Workspace criado com sucesso!', 'success');
+  }catch(e){
+    console.error('Salvar workspace:', e);
+    showToast('Não foi possível salvar. Verifique a conexão e tente novamente.', 'error');
+  }finally{ btn.disabled = false; }
 }
 
 // ── Delete ────────────────────────────────────────────────────────────────
@@ -646,14 +647,23 @@ function askDelete(id){
 
 function closeDelModal(){ document.getElementById('delModal').classList.remove('open'); deletingWsId = null; }
 
-function confirmDeleteWs(){
-  if(!deletingWsId) return;
-  const list = getWorkspaces().filter(w => w.id !== deletingWsId);
-  localStorage.removeItem('lismat_v2_' + deletingWsId);
-  saveWorkspaces(list);
+async function confirmDeleteWs(){
+  const id = deletingWsId;
+  if(!id) return;
+  const keys = WS_TABLES.map(t => t + '_' + id);
   closeDelModal();
-  render();
-  showToast('Workspace excluído.', 'success');
+  try{
+    await updateWorkspaces((list, tx) => {
+      keys.forEach(k => tx.delete(_fbDB.collection(DATA_COL).doc(k)));
+      return list.filter(w => w.id !== id);
+    });
+    await IDB.open();
+    keys.forEach(k => { localStorage.removeItem(k); localStorage.removeItem(DIRTY + k); IDB.del(k); IDB.del('base:' + k); });
+    showToast('Workspace excluído.', 'success');
+  }catch(e){
+    console.error('Excluir workspace:', e);
+    showToast('Não foi possível excluir. Verifique a conexão e tente novamente.', 'error');
+  }
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────
@@ -679,21 +689,21 @@ async function renderUsersTable(){
   try {
     const snap = await _fbDB.collection('pcm_users').get();
     const users = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
-    const roleLabel = { admin: 'Admin', supervisor: 'Supervisor', user: 'Usuário' };
+    const roleLabel = { admin: 'Admin', supervisor: 'Supervisor', user: 'Usuário', pending: 'Pendente', blocked: 'Bloqueado' };
     tbody.innerHTML = users.map(u => {
       const isSelf = u.uid === _currentUserUID;
-      const r = u.role || 'user';
-      const roleBadge = `<span class="role-badge ${r}">${roleLabel[r] || r}</span>`;
+      const r = roleLabel[u.role] ? u.role : 'pending';
+      const roleBadge = `<span class="role-badge ${r}">${roleLabel[r]}</span>`;
       const actions = isSelf
         ? '<span style="font-size:var(--fs-xs);color:var(--text3)">Você</span>'
-        : `<select onchange="setUserRole('${u.uid}',this.value)"
+        : `<select onchange="setUserRole('${esc(u.uid)}',this.value)"
              style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--bg);cursor:pointer;">
+             ${r==='pending' ? '<option value="pending" selected>Pendente — aprovar como…</option>' : ''}
              <option value="user"       ${r==='user'      ?'selected':''}>Usuário</option>
              <option value="supervisor" ${r==='supervisor'?'selected':''}>Supervisor</option>
              <option value="admin"      ${r==='admin'     ?'selected':''}>Admin</option>
-           </select>
-           <button class="btn-icon del" style="font-size:11px;padding:4px 8px;"
-             onclick="deleteUserProfile('${u.uid}','${esc(u.name)}','${esc(u.email)}')">Excluir</button>`;
+             <option value="blocked"    ${r==='blocked'   ?'selected':''}>Bloqueado</option>
+           </select>`;
       return `<tr>
         <td>${esc(u.name)}</td>
         <td style="font-family:var(--font-mono);font-size:var(--fs-xs)">${esc(u.email)}</td>
@@ -715,15 +725,6 @@ async function setUserRole(uid, newRole){
   } catch(e) { showToast('Erro ao atualizar perfil.', 'error'); }
 }
 
-async function deleteUserProfile(uid, name, email){
-  if (uid === _currentUserUID) return;
-  if (!confirm(`Excluir o usuário "${name}" (${email})?`)) return;
-  try {
-    await _fbDB.collection('pcm_users').doc(uid).delete();
-    await renderUsersTable();
-    showToast('Usuário removido.', 'success');
-  } catch(e) { showToast('Erro ao remover usuário.', 'error'); }
-}
 
 // ── Keyboard ──────────────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {

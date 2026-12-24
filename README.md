@@ -7,7 +7,8 @@ Aplicação web estática (HTML + JavaScript) com Firebase Authentication e Fire
 | `login.html` | Entrada e cadastro |
 | `home.html` | Workspaces e gestão de usuários |
 | `index.html` | Materiais, contentores, oficina e Load Out |
-| `js/common.js` | Configuração, datas, CSV e sincronização |
+| `css/theme.css` | Cores e visual, claro e escuro (sobre `css/styles.css`) |
+| `js/common.js` | Configuração, tema, datas, CSV e sincronização |
 | `firestore.rules` | Regras de acesso do banco |
 
 ## Publicação da 2.1

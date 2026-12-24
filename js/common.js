@@ -3,6 +3,33 @@
  */
 const PCM_VERSION = '2.1';
 
+// ─── Tema claro / escuro (aplicado antes de a página aparecer) ───────────────
+function toggleTheme(){
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem('pcm_theme', t); }catch(e){}
+}
+if(typeof document !== 'undefined'){
+  let t = null;
+  try{ t = localStorage.getItem('pcm_theme'); }catch(e){}
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+}
+
+// Barra "validade em dia" do painel de destaque (index e home)
+function renderHeroProgress(expired, warning, ok){
+  const total = expired + warning + ok;
+  const pct = total ? Math.floor((warning + ok) / total * 100) : 0;
+  const pl = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  document.getElementById('hero-pct').textContent = total ? pct + '%' : '—';
+  const bar = document.getElementById('hero-bar');
+  bar.style.width = pct + '%';
+  bar.classList.toggle('full', pct === 100);
+  document.getElementById('hero-hint').textContent =
+      !total ? 'Nenhum item com validade informada.'
+    : !expired && !warning ? 'Tudo em dia: nenhum item vencido ou perto de vencer.'
+    : pl(expired, 'vencido', 'vencidos') + ' · ' + pl(warning, 'vence', 'vencem') + ' em até 60 dias';
+}
+
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCU_2HPubm_C7o3QrsGLvLKsh2FaZZFOXo",
   authDomain: "pcm-2-0.firebaseapp.com",

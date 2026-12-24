@@ -23,11 +23,6 @@ body {
 
 .login-brand { text-align: center; margin-bottom: 28px; }
 .login-brand img { height: 42px; filter: brightness(0) invert(1); opacity: .9; }
-.login-brand-fallback {
-  font-size: 22px; font-weight: 800; color: #fff;
-  letter-spacing: -.02em; display: none;
-}
-.login-brand-fallback span { color: #FF6B00; }
 .login-brand h2 {
   font-family: var(--font-ui); font-size: var(--fs-sm);
   font-weight: 500; color: rgba(255,255,255,.55);
@@ -90,16 +85,14 @@ body {
 }
 .pass-toggle:hover { color: var(--navy); }
 </style>
+<link rel="stylesheet" href="css/theme.css?v=2.1">
 </head>
-<body>
+<body class="login-page">
 
 <div class="login-wrap">
 
   <div class="login-brand">
-    <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg"
-         alt="SLB OneSubsea"
-         onerror="this.style.display='none';document.querySelector('.login-brand-fallback').style.display='block'">
-    <div class="login-brand-fallback">SLB <span>OneSubsea</span></div>
+    <img src="img/logo.png" alt="SLB OneSubsea">
     <h2>PCM · Planejamento e Controle de Material</h2>
   </div>
 

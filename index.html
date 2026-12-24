@@ -38,7 +38,9 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-admin      { background: #ede9fe; color: #7c3aed; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
-</style></head>
+</style>
+<link rel="stylesheet" href="css/theme.css?v=2.1">
+</head>
 <body class="app-layout">
 
 <div class="toast" id="toast"></div>
@@ -91,95 +93,93 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
     <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
-    <div class="logo-wrap">
-      <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg"
-           alt="SLB OneSubsea"
-           onerror="this.onerror=null;this.src='';this.parentNode.innerHTML='<span style=\'font-size:18px;font-weight:800;color:#fff;letter-spacing:-.02em;\'>SLB <span style=\'color:#FF6B00\'>OneSubsea</span></span>'"
-           >
-    </div>
+    <div class="logo-wrap"><img src="img/logo.png" alt="SLB OneSubsea"></div>
     <div class="header-divider"></div>
     <div class="header-text">
-      <h1>PLANEJAMENTO E CONTROLE DE MATERIAIS OFFSHORE</h1>
+      <h1 title="Planejamento e Controle de Materiais Offshore">CONTROLE DE MATERIAIS</h1>
     </div>
     <span id="todayBadge" class="today-badge"></span>
   </div>
   <div class="header-right">
     <span class="sync-badge" id="sync-badge" role="status">Carregando…</span>
     <span class="header-user" id="header-user"></span>
+    <button class="btn btn-orange" onclick="exportExcelCompleto()" title="Exportar relatório completo em Excel"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>Exportar Excel</button>
+    <button class="theme-btn" type="button" onclick="toggleTheme()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro"><svg class="ic moon" width="18" height="18" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ic sun" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </div>
+  <svg class="header-tab" viewBox="0 0 151 27" aria-hidden="true"><path d="M0 0H151V24H50C34 24 30 1.5 14 1.5H0Z"/><path d="M0 1.5H14C30 1.5 34 24.5 50 24.5H151"/><text x="78" y="16">V 2.1</text></svg>
 </header>
-
-<!-- CONFIG PANEL -->
-<div class="config-panel" id="configPanel">
-  <div class="cfg-field"><div class="cfg-label">Sonda</div><input class="cfg-input" id="c-sonda" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">Poço</div><input class="cfg-input" id="c-poco" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">Operação</div><input class="cfg-input" id="c-op" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">TAG</div><input class="cfg-input" id="c-tag" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field"><div class="cfg-label">Líder</div><input class="cfg-input" id="c-sup" placeholder="—" oninput="saveConfig()"></div>
-  <div class="cfg-field wide"><div class="cfg-label">Equipe de Conferência</div><input class="cfg-input" id="c-equipe" placeholder="—" oninput="saveConfig()"></div>
-</div>
 
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
 
 <div class="page-body">
 
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" aria-label="Seções">
+<nav class="sidebar-nav">
 
   <div class="sidebar-home">
     <a href="home.html" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
-      HOME
+      Home
     </a>
   </div>
 
   <div class="sidebar-top-items">
-    <div class="sidebar-item active" onclick="switchTab('dpr',this)" data-tab="dpr">
+    <button type="button" class="sidebar-item active" onclick="switchTab('dpr',this)" data-tab="dpr">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-      MATERIAL DPR
-    </div>
-    <div class="sidebar-item" onclick="switchTab('contentor',this)" data-tab="contentor">
+      Material DPR
+      <span class="nav-badge" id="nav-dpr"></span>
+    </button>
+    <button type="button" class="sidebar-item" onclick="switchTab('contentor',this)" data-tab="contentor">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-      CONTENTOR / SKID
-    </div>
+      Contentor / Skid
+      <span class="nav-badge" id="nav-contentor"></span>
+    </button>
   </div>
 
   <div class="sidebar-section open" id="sidebar-sec-oficina">
-    <div class="sidebar-section-header" onclick="toggleSection('oficina')">
+    <button type="button" class="sidebar-section-header" onclick="toggleSection('oficina')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      <span>Conteiner Oficina</span>
+      <span>Contêiner oficina</span>
       <svg class="sidebar-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-    </div>
+    </button>
     <div class="sidebar-section-items" id="sidebar-items-oficina">
-      <div class="sidebar-item" onclick="switchTab('mangueiras',this)" data-tab="mangueiras">
+      <button type="button" class="sidebar-item" onclick="switchTab('mangueiras',this)" data-tab="mangueiras">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 8-8"/><path d="M20 12a8 8 0 0 1-8 8"/><path d="M12 4v4m0 8v4"/></svg>
         Mangueiras
-      </div>
-      <div class="sidebar-item" onclick="switchTab('sobressalentes',this)" data-tab="sobressalentes">
+        <span class="nav-badge" id="nav-mangueiras"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('sobressalentes',this)" data-tab="sobressalentes">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
         Sobressalentes
-      </div>
-      <div class="sidebar-item" onclick="switchTab('consumiveis',this)" data-tab="consumiveis">
+        <span class="nav-badge" id="nav-sobressalentes"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('consumiveis',this)" data-tab="consumiveis">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><path d="M3 8h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M10 12h4"/></svg>
         Consumíveis
-      </div>
-      <div class="sidebar-item" onclick="switchTab('ferrmanual',this)" data-tab="ferrmanual">
+        <span class="nav-badge" id="nav-consumiveis"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('ferrmanual',this)" data-tab="ferrmanual">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
         Ferramentas Manuais
-      </div>
-      <div class="sidebar-item" onclick="switchTab('quimicos',this)" data-tab="quimicos">
+        <span class="nav-badge" id="nav-ferrmanual"></span>
+    </button>
+      <button type="button" class="sidebar-item" onclick="switchTab('quimicos',this)" data-tab="quimicos">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v11l-4 7h14l-4-7V3"/><path d="M6 3h12"/></svg>
         Ferramentas Especiais
-      </div>
+        <span class="nav-badge" id="nav-quimicos"></span>
+    </button>
     </div>
   </div>
 
   <div class="sidebar-top-items">
-    <div class="sidebar-item sidebar-item-loadout" onclick="switchTab('loadout',this)" data-tab="loadout">
+    <button type="button" class="sidebar-item sidebar-item-loadout" onclick="switchTab('loadout',this)" data-tab="loadout">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       Load Out
-    </div>
+      <span class="nav-badge" id="nav-loadout"></span>
+    </button>
   </div>
 
+</nav>
   <div class="sidebar-actions">
     <button class="sidebar-action-btn" onclick="exportBackupJSON()" title="Baixar backup completo em JSON">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -190,52 +190,74 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       Restaurar
     </button>
     <input type="file" id="restore-input" accept=".json" class="input-hidden" onchange="importBackupJSON(event)">
-    <button class="sidebar-action-btn sidebar-action-excel" onclick="exportExcelCompleto()" title="Exportar relatório completo em Excel">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="8 13 12 17 16 13"/><line x1="12" y1="17" x2="12" y2="9"/></svg>
-      Exportar Excel
-    </button>
-  </div>
-
-  <div class="sidebar-footer">
-    <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg" alt="SLB OneSubsea">
-    <div class="sidebar-footer-dev">
-      PCM v2.1 · <a href="mailto:ivieira5@slb.com">ivieira5@slb.com</a>
-    </div>
   </div>
 
 </aside>
 
 <main class="main-content">
+  <section class="hero" aria-label="Resumo">
+    <div class="hero-main">
+      <span class="hero-ic"><svg class="ic" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+      <div style="min-width:0">
+        <div class="hero-title">Material a bordo</div>
+        <div class="hero-sub"><span id="hero-sub"></span></div>
+        <span class="hero-pill" id="hero-pill"></span>
+      </div>
+    </div>
+    <div class="hero-prog">
+      <div class="hero-prog-top"><span>Validade END em dia</span><b id="hero-pct">—</b></div>
+      <div class="prog"><div class="prog-bar" id="hero-bar"></div></div>
+      <div class="hero-hint" id="hero-hint"></div>
+    </div>
+  </section>
+
   <div class="kpi-row">
-    <div class="kpi k-total" onclick="filterByStatus('all')" id="kpi-all">
-      <div class="kpi-label">Total de Itens</div>
-      <div class="kpi-value" id="kpi-total-val">—</div>
-      <div class="kpi-desc">Material DPR</div>
-    </div>
-    <div class="kpi k-expired" onclick="filterByStatus('expired')" id="kpi-expired">
-      <div class="kpi-label">Vencidos END</div>
-      <div class="kpi-value" id="kpi-expired-val">—</div>
-      <div class="kpi-desc">Dias negativos</div>
-    </div>
-    <div class="kpi k-warning" onclick="filterByStatus('warning')" id="kpi-warning">
-      <div class="kpi-label">Atenção (≤ 60 dias)</div>
-      <div class="kpi-value" id="kpi-warning-val">—</div>
-      <div class="kpi-desc">Próximo do vencimento</div>
-    </div>
-    <div class="kpi k-ok" onclick="filterByStatus('ok')" id="kpi-ok">
-      <div class="kpi-label">Válidos END</div>
-      <div class="kpi-value" id="kpi-ok-val">—</div>
-      <div class="kpi-desc">> 60 dias restantes</div>
-    </div>
-    <div class="kpi k-no-date" onclick="filterByStatus('nd')" id="kpi-nd">
-      <div class="kpi-label">Sem Validade</div>
-      <div class="kpi-value" id="kpi-nd-val">—</div>
-      <div class="kpi-desc">Data não informada</div>
-    </div>
+    <button type="button" class="kpi k-total" onclick="filterByStatus('all')" id="kpi-all">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+      <span class="kpi-value" id="kpi-total-val">—</span>
+      <span class="kpi-label">Total de itens</span>
+      <span class="kpi-desc">Material DPR</span>
+    </button>
+    <button type="button" class="kpi k-expired" onclick="filterByStatus('expired')" id="kpi-expired">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+      <span class="kpi-value" id="kpi-expired-val">—</span>
+      <span class="kpi-label">Vencidos</span>
+      <span class="kpi-desc">Validade END</span>
+    </button>
+    <button type="button" class="kpi k-warning" onclick="filterByStatus('warning')" id="kpi-warning">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span class="kpi-value" id="kpi-warning-val">—</span>
+      <span class="kpi-label">Atenção</span>
+      <span class="kpi-desc">Vencem em até 60 dias</span>
+    </button>
+    <button type="button" class="kpi k-ok" onclick="filterByStatus('ok')" id="kpi-ok">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg></span>
+      <span class="kpi-value" id="kpi-ok-val">—</span>
+      <span class="kpi-label">Válidos</span>
+      <span class="kpi-desc">Mais de 60 dias</span>
+    </button>
+    <button type="button" class="kpi k-no-date" onclick="filterByStatus('nd')" id="kpi-nd">
+      <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+      <span class="kpi-value" id="kpi-nd-val">—</span>
+      <span class="kpi-label">Sem validade</span>
+      <span class="kpi-desc">Data não informada</span>
+    </button>
   </div>
 
+  <details class="card" id="cfg-card">
+    <summary class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Identificação da operação<svg class="ic sidebar-chevron" width="18" height="18" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="config-panel" id="configPanel">
+      <div class="cfg-field"><div class="cfg-label">Sonda</div><input class="cfg-input" id="c-sonda" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">Poço</div><input class="cfg-input" id="c-poco" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">Operação</div><input class="cfg-input" id="c-op" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">TAG</div><input class="cfg-input" id="c-tag" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field"><div class="cfg-label">Líder</div><input class="cfg-input" id="c-sup" placeholder="—" oninput="saveConfig()"></div>
+      <div class="cfg-field wide"><div class="cfg-label">Equipe de Conferência</div><input class="cfg-input" id="c-equipe" placeholder="—" oninput="saveConfig()"></div>
+    </div>
+  </details>
 
   <div class="tab-content" id="tab-contentor">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Contentor / Skid</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -268,6 +290,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
   </div>
 
   <div class="tab-content active" id="tab-dpr">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span>Material DPR</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -342,6 +365,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
   </div>
 
   <div class="tab-content" id="tab-mangueiras">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 8-8"/><path d="M20 12a8 8 0 0 1-8 8"/><path d="M12 4v4m0 8v4"/></svg></span>Mangueiras</div>
     <div class="controls">
       <div class="count-badge">Total: <span id="mangCount">0</span> mangueiras</div>
       <div class="controls-actions">
@@ -381,6 +405,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ SOBRESSALENTES ═══════════════════════ -->
   <div class="tab-content" id="tab-sobressalentes">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></span>Sobressalentes</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -423,6 +448,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ CONSUMÍVEIS ═══════════════════════ -->
   <div class="tab-content" id="tab-consumiveis">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><path d="M3 8h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M10 12h4"/></svg></span>Consumíveis</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -463,6 +489,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ FERRAMENTAS MANUAIS ═══════════════════════ -->
   <div class="tab-content" id="tab-ferrmanual">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>Ferramentas manuais</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -503,6 +530,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ QUÍMICOS ═══════════════════════ -->
   <div class="tab-content" id="tab-quimicos">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11l-4 7h14l-4-7V3"/><path d="M6 3h12"/></svg></span>Ferramentas especiais</div>
     <div class="controls">
       <div class="search-wrap">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -545,6 +573,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 
   <!-- ═══════════════════════ LOAD OUT ═══════════════════════ -->
   <div class="tab-content" id="tab-loadout">
+    <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>Load Out</div>
     <div class="controls">
       <div class="loadout-header-info">
         <span class="loadout-header-title">📦 Load Out — Contentores & Itens</span>
@@ -603,6 +632,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </table>
     </div>
   </div>
+  <footer class="app-foot">PCM v2.1 · Planejamento e Controle de Materiais Offshore · <a href="mailto:ivieira5@slb.com">ivieira5@slb.com</a></footer>
 </main>
 </div><!-- /.page-body -->
 
@@ -740,6 +770,7 @@ function saveConfig(){
     equipe: document.getElementById('c-equipe')?.value||'',
   };
   Sync.save(_wsKey('lismat_v2_config'), config);
+  renderHero();
 }
 function loadConfig(){
   const _set = (id, val) => { const el=document.getElementById(id); if(el && el.value!==(val||'')) el.value=val||''; };
@@ -749,6 +780,7 @@ function loadConfig(){
   _set('c-tag',    config.tag);
   _set('c-sup',    config.sup);
   _set('c-equipe', config.equipe);
+  renderHero();
 }
 
 // ─── Utils ───────────────────────────────────────────────────────────────────
@@ -856,6 +888,7 @@ function renderTable(){
 }
 
 function renderMangueiras(){
+  updateNavBadges();
   const body = document.getElementById('mangueirasBody');
   document.getElementById('mangCount').textContent = mangueiras.length;
   if(!mangueiras.length){
@@ -1408,11 +1441,11 @@ function renderSubitemsBlock(contId, colspan){
         const naFlag = it.semValidade === true;
         const validCell = naFlag
           ? `<span style="font-style:italic;color:var(--text3);font-size:10px">N/A</span>`
-          : (it.validadeEND ? `<span style="font-family:'JetBrains Mono',monospace;font-size:10px">${fmtDate(it.validadeEND)}</span>` : '—');
+          : (it.validadeEND ? `<span style="font-family:var(--font-mono);font-size:10px">${fmtDate(it.validadeEND)}</span>` : '—');
         return `<tr>
           <td class="td-mono" style="width:36px;text-align:center;color:var(--text3)">${String(i+1).padStart(2,'0')}</td>
           <td>${catBadge(it.categoria)}</td>
-          <td class="td-desc"><span style="font-weight:600">${it.descricao}</span>${it.np?`<small style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:10px">NP: ${it.np}</small>`:''}</td>
+          <td class="td-desc"><span style="font-weight:600">${it.descricao}</span>${it.np?`<small style="color:var(--text3);font-family:var(--font-mono);font-size:10px">NP: ${it.np}</small>`:''}</td>
           <td class="td-mono bright">${it.ns||'—'}</td>
           <td>${validCell}</td>
           <td>${naFlag?`<span class="dias-value dias-nd" style="font-style:italic">N/A</span>`:diasHtml(dias)}</td>
@@ -1432,7 +1465,7 @@ function renderSubitemsBlock(contId, colspan){
     <td colspan="${colspan}">
       <div class="cont-subitens-wrap">
         <div class="cont-subitens-header">
-          <span>📦 Itens dentro do Contentor <span style="font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--navy);color:#fff;padding:1px 7px;border-radius:10px;margin-left:6px;">${subs.length}</span></span>
+          <span>📦 Itens dentro do Contentor <span style="font-family:var(--font-mono);font-size:10px;background:var(--navy);color:#fff;padding:1px 7px;border-radius:10px;margin-left:6px;">${subs.length}</span></span>
           <button class="btn btn-primary btn-manage-items" style="font-size:11px;padding:5px 12px;" onclick="openSubitemModal(${contId})">＋ Gerenciar Itens</button>
         </div>
         <table class="cont-subitens-table">
@@ -1454,6 +1487,7 @@ function renderSubitemsBlock(contId, colspan){
 
 // ─── Contentor Tab ───────────────────────────────────────────────────────────
 function renderContentorTable(){
+  updateNavBadges();
   const body = document.getElementById('contentorBody');
   const contentores = items.filter(it => it.categoria === 'Contentor' || it.categoria === 'SKID');
   const search = document.getElementById('searchContentor').value.toLowerCase();
@@ -1470,7 +1504,7 @@ function renderContentorTable(){
     const dias = calcDaysFrom(item.validadeEND);
     const isExp = expandedContId === item.id;
     const subCount = (contSubitems[item.id]||[]).length;
-    const subBadge = subCount>0 ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px;">${subCount}</span>` : '';
+    const subBadge = subCount>0 ? `<span style="font-family:var(--font-mono);font-size:9px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px;">${subCount}</span>` : '';
     const mainRow = `<tr>
       <td>${catBadge(item.categoria)}</td>
       <td class="td-desc"><span>${item.descricao}</span></td>
@@ -1523,6 +1557,7 @@ function applyFilters(){
 }
 
 function filterByStatus(s){
+  if(activeMainTab !== 'dpr') switchTab('dpr', document.querySelector('.sidebar-item[data-tab="dpr"]'));
   activeFilter = s;
   document.getElementById('statusFilter').value = '';
   ['all','expired','warning','ok','nd'].forEach(k =>
@@ -1552,6 +1587,29 @@ function sortFiltered(){
   });
 }
 
+// Contadores do menu: total de itens, em vermelho quando há vencidos
+function updateNavBadges(){
+  const vencido = v => getStatus(calcDaysFrom(v)) === 'expired';
+  const set = (tab, total, venc) => {
+    const el = document.getElementById('nav-' + tab);
+    el.textContent = venc || total || '';
+    el.classList.toggle('red', venc > 0);
+    el.title = venc ? `${venc} vencido(s) de ${total}` : `${total} item(s)`;
+  };
+  const conts = items.filter(it => it.categoria==='Contentor' || it.categoria==='SKID');
+  const venc = (list, campo) => list.filter(r => vencido(r[campo])).length;
+  set('dpr', items.length, venc(items, 'validadeEND'));
+  set('contentor', conts.length, venc(conts, 'validadeEND'));
+  set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
+  Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
+  set('loadout', conts.filter(it => normSubIds(it.id).length).length, 0);
+}
+
+function renderHero(){
+  document.getElementById('hero-pill').textContent = [config.op, config.sonda, config.poco, config.tag].filter(Boolean).join(' · ');
+  document.getElementById('hero-sub').textContent  = config.sup ? 'Líder: ' + config.sup : 'Líder não informado';
+}
+
 function updateKPIs(){
   const c={total:items.length,expired:0,warning:0,ok:0,nd:0};
   items.forEach(item=>{c[getStatus(calcDaysFrom(item.validadeEND))]++;});
@@ -1560,6 +1618,8 @@ function updateKPIs(){
   document.getElementById('kpi-warning-val').textContent=c.warning;
   document.getElementById('kpi-ok-val').textContent=c.ok;
   document.getElementById('kpi-nd-val').textContent=c.nd;
+  renderHeroProgress(c.expired, c.warning, c.ok);
+  updateNavBadges();
 }
 
 // ─── Modal ───────────────────────────────────────────────────────────────────
@@ -2368,6 +2428,7 @@ function saveGenericData(tabKey){ Sync.save(_wsKey(GENERIC_CFG[tabKey].lsKey), g
 
 // ─── Render ────────────────────────────────────────────────────────────────
 function renderGenericTab(tabKey){
+  updateNavBadges();
   const cfg  = GENERIC_CFG[tabKey];
   const body = document.getElementById(`body-${tabKey}`);
   const searchEl = document.getElementById(`search-${tabKey}`);

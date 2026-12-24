@@ -10,14 +10,6 @@
 <script src="js/common.js?v=2.1"></script>
 <title>PCM 2.1 — Home</title>
 <style>
-/* ── Welcome bar ────────────────────────────────────────────────────────── */
-.welcome-bar {
-  background: var(--white); border-bottom: 1px solid var(--border);
-  padding: 13px 28px;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.welcome-text { font-family: var(--font-ui); font-size: var(--fs-md); color: var(--text2); }
-.welcome-text b { color: var(--navy); font-weight: 700; }
 .ws-count {
   font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
   background: var(--navy3); color: var(--navy);
@@ -188,30 +180,24 @@
 .empty-state h3 { font-family: var(--font-ui); font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
 .empty-state p  { font-family: var(--font-ui); font-size: var(--fs-md); }
 </style>
+<link rel="stylesheet" href="css/theme.css?v=2.1">
 </head>
 <body>
 
 <!-- HEADER -->
 <header class="header">
   <div class="header-left">
-    <div class="logo-wrap">
-      <img src="https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg"
-           alt="SLB OneSubsea"
-           onerror="this.onerror=null;this.style.display='none';document.getElementById('logo-fb').style.display='block'">
-      <span id="logo-fb" style="display:none;font-size:18px;font-weight:800;color:#fff;letter-spacing:-.02em;">
-        SLB <span style="color:#FF6B00">OneSubsea</span>
-      </span>
-    </div>
+    <div class="logo-wrap"><img src="img/logo.png" alt="SLB OneSubsea"></div>
     <div class="header-divider"></div>
     <div class="header-text">
-      <h1>PLANEJAMENTO E CONTROLE DE MATERIAIS OFFSHORE</h1>
+      <h1 title="Planejamento e Controle de Materiais Offshore">CONTROLE DE MATERIAIS</h1>
     </div>
   </div>
   <div class="header-right">
     <span class="badge-admin" id="admin-badge"      style="display:none">&#9679; Admin</span>
     <span class="badge-admin" id="supervisor-badge" style="display:none;background:linear-gradient(135deg,#1d4ed8,#3b82f6)">&#9679; Supervisor</span>
     <span class="header-badge" id="user-badge"></span>
-    <button class="btn btn-ghost btn-header" id="btn-users" style="display:none;margin-right:6px;" onclick="openUsersModal()">
+    <button class="btn btn-ghost btn-header" id="btn-users" style="display:none" onclick="openUsersModal()">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
         <circle cx="9" cy="7" r="4"/>
@@ -228,17 +214,42 @@
       </svg>
       Sair
     </button>
+    <button class="theme-btn" type="button" onclick="toggleTheme()" title="Modo claro / escuro" aria-label="Alternar modo claro ou escuro"><svg class="ic moon" width="18" height="18" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ic sun" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </div>
+  <svg class="header-tab" viewBox="0 0 151 27" aria-hidden="true"><path d="M0 0H151V24H50C34 24 30 1.5 14 1.5H0Z"/><path d="M0 1.5H14C30 1.5 34 24.5 50 24.5H151"/><text x="78" y="16">V 2.1</text></svg>
 </header>
 
-<!-- WELCOME BAR -->
-<div class="welcome-bar">
-  <span class="welcome-text">Olá, <b id="user-name">—</b>! Selecione um workspace para continuar.</span>
-  <span class="ws-count" id="ws-count">0 workspaces</span>
-</div>
+<main class="home-main">
+  <section class="hero" aria-label="Resumo">
+    <div class="hero-main">
+      <span class="hero-ic"><svg class="ic" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+      <div style="min-width:0">
+        <div class="hero-title">Olá, <span id="user-name">—</span>!</div>
+        <div class="hero-sub">Selecione um workspace para continuar.</div>
+        
+      </div>
+    </div>
+    <div class="hero-prog">
+      <div class="hero-prog-top"><span>Validade END em dia, em todos os workspaces</span><b id="hero-pct">—</b></div>
+      <div class="prog"><div class="prog-bar" id="hero-bar"></div></div>
+      <div class="hero-hint" id="hero-hint"></div>
+    </div>
+  </section>
+  <div class="kpi-row">
+    <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="kpi-value" id="sum-ws">—</span><span class="kpi-label">Workspaces</span><span class="kpi-desc">Operações cadastradas</span></div>
+    <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="kpi-value" id="sum-total">—</span><span class="kpi-label">Total de itens</span><span class="kpi-desc">Material DPR</span></div>
+    <div class="kpi k-expired"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="kpi-value" id="sum-exp">—</span><span class="kpi-label">Vencidos</span><span class="kpi-desc">Validade END</span></div>
+    <div class="kpi k-warning"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="kpi-value" id="sum-warn">—</span><span class="kpi-label">Atenção</span><span class="kpi-desc">Vencem em até 60 dias</span></div>
+    <div class="kpi k-ok"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg></span><span class="kpi-value" id="sum-ok">—</span><span class="kpi-label">Válidos</span><span class="kpi-desc">Mais de 60 dias</span></div>
+  </div>
+  <div class="section-head">
+    <div class="card-title">Workspaces</div>
+    <span class="ws-count" id="ws-count">0 workspaces</span>
+  </div>
 
 <!-- GRID -->
 <div class="ws-grid" id="ws-grid"></div>
+</main>
 
 <!-- MODAL: Novo / Editar Workspace -->
 <div class="modal-overlay" id="wsModal">
@@ -485,6 +496,12 @@ function render(){
   const badge = document.getElementById('ws-count');
   badge.textContent = list.length + ' workspace' + (list.length !== 1 ? 's' : '');
 
+  const kpis = list.map(ws => calcKPIs(ws.id));
+  const sum  = k => kpis.reduce((n, x) => n + x[k], 0);
+  document.getElementById('sum-ws').textContent = list.length;
+  ['total','exp','warn','ok'].forEach(k => { document.getElementById('sum-' + k).textContent = sum(k); });
+  renderHeroProgress(sum('exp'), sum('warn'), sum('ok'));
+
   let html = '';
 
   if(list.length === 0){
@@ -499,8 +516,8 @@ function render(){
       </div>`;
   }
 
-  list.forEach(ws => {
-    const kpi = calcKPIs(ws.id);
+  list.forEach((ws, i) => {
+    const kpi = kpis[i];
     html += `
     <div class="ws-card" onclick="openWorkspace('${esc(ws.id)}')">
       <div class="ws-card-stripe"></div>

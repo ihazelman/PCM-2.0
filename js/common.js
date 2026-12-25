@@ -1,7 +1,7 @@
 /**
  * PCM 2.1 — código compartilhado por login.html, home.html e index.html
  */
-const PCM_VERSION = '2.1.3'; // mudar também em todos os "?v=" das páginas
+const PCM_VERSION = '2.1.4'; // mudar também em todos os "?v=" das páginas
 
 // ─── Tema claro / escuro (aplicado antes de a página aparecer) ───────────────
 function toggleTheme(){

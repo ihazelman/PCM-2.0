@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.3">
+<link rel="stylesheet" href="css/styles.css?v=2.1.4">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.3"></script>
+<script src="js/common.js?v=2.1.4"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.3">
+<link rel="stylesheet" href="css/theme.css?v=2.1.4">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.3" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.4" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -1633,7 +1633,7 @@ function updateNavBadges(){
   set('contentor', contsABordo.length, venc(contsABordo, 'validadeEND'));
   set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
   Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
-  set('loadout', conts.filter(it => normSubIds(it.id).length).length, 0);
+  set('loadout', loContentores().filter(it => loItens(it.id).length).length, 0);
 }
 
 function renderHero(){
@@ -2712,13 +2712,17 @@ async function importBackupJSON(event){
 // Estado de seleção do Load Out — Set de IDs de CONTENTORES selecionados
 let loSelected = new Set();
 
+// Só entra no Load Out o que está a bordo: nem desembarcado, nem transbordado
+function loContentores(){ return items.filter(it => (it.categoria==='Contentor' || it.categoria==='SKID') && !saiuDeBordo(it)); }
+function loItens(contId){ return normSubIds(contId).map(id => items.find(it => it.id === id)).filter(it => it && !saiuDeBordo(it)); }
+
 function loUpdateBar(){
   const bar   = document.getElementById('lo-sel-bar');
   const count = document.getElementById('lo-sel-count');
   if(bar)   bar.classList.toggle('visible', loSelected.size > 0);
   // Contar itens totais dos contentores selecionados
   let totalItens = 0;
-  loSelected.forEach(cid => { totalItens += normSubIds(cid).length; });
+  loSelected.forEach(cid => { totalItens += loItens(cid).length; });
   if(count) count.textContent = `${loSelected.size} contentor(es) · ${totalItens} item(s)`;
 }
 
@@ -2758,14 +2762,15 @@ function renderLoadOut(){
   const body = document.getElementById('loadout-body');
   if(!body) return;
 
-  const todosContentores = items.filter(it => it.categoria==='Contentor' || it.categoria==='SKID');
-  const contentores = todosContentores.filter(cont => normSubIds(cont.id).length > 0);
+  const contentores = loContentores().filter(cont => loItens(cont.id).length > 0);
+  // Quem saiu do Load Out não pode continuar selecionado
+  loSelected.forEach(id => { if(!contentores.some(c => c.id === id)) loSelected.delete(id); });
 
   if(!contentores.length){
-    const total = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID').length;
+    const total = loContentores().length;
     body.innerHTML = total > 0
-      ? `<tr class="empty-row"><td colspan="10">Nenhum contentor tem itens associados. Vá à aba <b>Contentor / Skid</b> e use <b>Gerenciar Itens</b>.</td></tr>`
-      : `<tr class="empty-row"><td colspan="10">Nenhum contentor cadastrado. Adicione na aba <b>Contentor / Skid</b>.</td></tr>`;
+      ? `<tr class="empty-row"><td colspan="10">Nenhum contentor a bordo tem itens associados a bordo. Vá à aba <b>Contentor / Skid</b> e use <b>Gerenciar Itens</b>.</td></tr>`
+      : `<tr class="empty-row"><td colspan="10">Nenhum contentor a bordo. Adicione na aba <b>Contentor / Skid</b>.</td></tr>`;
     loSelected.clear(); loUpdateBar();
     return;
   }
@@ -2774,8 +2779,7 @@ function renderLoadOut(){
   contentores.map(escObj).forEach((cont, ci) => {
     const dias     = calcDaysFrom(cont.validadeEND);
     const diasL    = calcDaysFrom(cont.validadeLing);
-    const subIds   = normSubIds(cont.id);
-    const subItems = subIds.map(id => items.find(it=>it.id===id)).filter(Boolean).map(escObj);
+    const subItems = loItens(cont.id).map(escObj);
     const catColors = {
       'Contentor': {bg:'#e8f5e9',fg:'#2e7d32',label:'CONT.'},
       'SKID':      {bg:'#fff8e1',fg:'#f57f17',label:'SKID'},
@@ -2853,15 +2857,14 @@ function exportLoadOutSelecionados(tipo){
   if(loSelected.size === 0){ showToast('Nenhum item selecionado.','error'); return; }
 
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const todosContentores = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID');
-  const contentores = todosContentores.filter(cont=>normSubIds(cont.id).length>0);
+  const contentores = loContentores().filter(cont => loItens(cont.id).length > 0);
 
   // Montar estrutura: apenas contentores que têm pelo menos 1 item selecionado
   // loSelected contém IDs de CONTENTORES selecionados
   const struct = contentores
     .filter(cont => loSelected.has(cont.id))
     .map(cont => {
-      const subItems = normSubIds(cont.id).map(id=>items.find(it=>it.id===id)).filter(Boolean);
+      const subItems = loItens(cont.id);
       return {cont, subItems};
     });
 
@@ -2948,7 +2951,7 @@ function exportLoadOutSelecionados(tipo){
 // ── Gerar texto plano do Load Out (para email/clipboard) ──────────────────────
 function getLoadOutText(){
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const contentores = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID');
+  const contentores = loContentores();
   let txt = `LOAD OUT — ${[config.sonda, config.poco].filter(Boolean).join(' / ')}\n`;
   txt += `${config.sonda||'—'} · ${config.op||'—'} · ${config.poco||''}\n`;
   txt += `Supervisor: ${config.sup||''}\n`;
@@ -2966,8 +2969,7 @@ function getLoadOutText(){
     if(cont.rtEmb)     txt += `   RT Emb:    ${cont.rtEmb}\n`;
     if(cont.rtDes)     txt += `   RT Des:    ${cont.rtDes}\n`;
 
-    const subIds   = normSubIds(cont.id);
-    const subItems = subIds.map(id=>items.find(it=>it.id===id)).filter(Boolean);
+    const subItems = loItens(cont.id);
     if(subItems.length){
       txt += `\n   ITENS (${subItems.length}):\n`;
       subItems.forEach((it, i) => {
@@ -2987,8 +2989,8 @@ function getLoadOutText(){
 
 // ── Enviar por email ──────────────────────────────────────────────────────────
 function sendLoadOutEmail(){
-  const contentores = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID');
-  if(!contentores.length){ showToast('Nenhum contentor para incluir no Load Out.','error'); return; }
+  const contentores = loContentores();
+  if(!contentores.length){ showToast('Nenhum contentor a bordo para incluir no Load Out.','error'); return; }
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const subject = encodeURIComponent(`Load Out — ${[config.sonda, config.poco].filter(Boolean).join(' / ')} — ${today}`);
@@ -3016,8 +3018,8 @@ function copyLoadOutClipboard(){
 
 // ── Exportar Excel Load Out ───────────────────────────────────────────────────
 function exportLoadOutExcel(){
-  const contentores = items.filter(it=>it.categoria==='Contentor'||it.categoria==='SKID');
-  if(!contentores.length){ showToast('Nenhum contentor para exportar.','error'); return; }
+  const contentores = loContentores();
+  if(!contentores.length){ showToast('Nenhum contentor a bordo para exportar.','error'); return; }
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const cfgX    = escObj(config);
@@ -3027,8 +3029,7 @@ function exportLoadOutExcel(){
 
   let sectionsHtml = '';
   contentores.map(escObj).forEach(cont => {
-    const subIds   = normSubIds(cont.id);
-    const subItems = subIds.map(id=>items.find(it=>it.id===id)).filter(Boolean).map(escObj);
+    const subItems = loItens(cont.id).map(escObj);
     const dias     = calcDaysFrom(cont.validadeEND);
     const s        = getStatus(dias);
     const scBg     = {expired:'#fee2e2',warning:'#fef3c7',ok:'#d1fae5',nd:'#f3f4f6'};

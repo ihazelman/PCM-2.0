@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1">
+<link rel="stylesheet" href="css/styles.css?v=2.1.1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1"></script>
+<script src="js/common.js?v=2.1.1"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1">
+<link rel="stylesheet" href="css/theme.css?v=2.1.1">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.1" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -1005,11 +1005,6 @@ function downloadMangTemplate(){
   link.href = URL.createObjectURL(blob);
   link.download = "Template_Importacao_Mangueiras.csv";
   link.click();
-}
-
-function normalizeDate(val){
-  const d = parseLocalDate(val);
-  return d ? localISO(d) : (val||'');
 }
 
 // Lê o CSV, converte cada linha com toRecord(cols, header) e pede confirmação antes de incluir
@@ -3088,15 +3083,15 @@ function exportLoadOutExcel(){
 // Coloca na memória os dados de uma tabela (vindos do cache, da nuvem ou de um backup)
 function applyData(table, val){
   if(table === 'lismat_v2'){
-    items = val || [];
+    items = normalizeDates(val || []);
     items.forEach(it => { if(it.descricao) it.descricao = it.descricao.toUpperCase(); });
   }
-  else if(table === 'lismat_v2_mangueiras') mangueiras = val || [];
+  else if(table === 'lismat_v2_mangueiras') mangueiras = normalizeDates(val || []);
   else if(table === 'lismat_v2_cont_sub')   contSubitems = val || {};
   else if(table === 'lismat_v2_config'){ if(val && Object.keys(val).length) config = val; }
   else {
     const tab = Object.keys(GENERIC_CFG).find(k => GENERIC_CFG[k].lsKey === table);
-    if(tab) genericData[tab] = val || [];
+    if(tab) genericData[tab] = normalizeDates(val || []);
   }
 }
 
@@ -3393,7 +3388,7 @@ let _started = false;
 firebase.auth().onAuthStateChanged(user => {
   if (!user) { location.href = 'login.html'; return; }
   // A Home confere o perfil no servidor e grava a sessão
-  if (!_session || _session.uid !== user.uid || !_activeWsId) { location.href = 'home.html'; return; }
+  if (!_session || _session.uid !== user.uid || !_activeWsId) { location.href = 'home.html?v=' + PCM_VERSION; return; }
   if (!_started) { _started = true; initApp(); }
 });
 </script>

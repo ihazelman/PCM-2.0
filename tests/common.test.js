@@ -46,6 +46,15 @@ test('datas: hoje = 0, ontem = -1, inválida = null', () => {
   assert.equal(P.calcDaysFrom(''), null);
 });
 
+test('datas em número de série do Excel são convertidas', () => {
+  assert.equal(P.normalizeDate('46448'), '2027-03-02');
+  assert.equal(P.normalizeDate(46420), '2027-02-02');
+  assert.equal(P.normalizeDate('45292.5'), '2024-01-01');
+  assert.equal(P.normalizeDate('12345'), '12345');
+  assert.deepEqual(P.normalizeDates([{ id: 1, validadeEND: '46448', ns: '46448', venc: '' }]),
+    [{ id: 1, validadeEND: '2027-03-02', ns: '46448', venc: '' }]);
+});
+
 test('escape cobre aspas e não aceita id em texto', () => {
   assert.deepEqual(P.escObj({ id: '1);alert(1', d: `1/2" <b>'` }), { id: 0, d: '1/2&quot; &lt;b&gt;&#39;' });
 });

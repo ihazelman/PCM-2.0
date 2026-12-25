@@ -1,7 +1,7 @@
 /**
  * PCM 2.1 — código compartilhado por login.html, home.html e index.html
  */
-const PCM_VERSION = '2.1';
+const PCM_VERSION = '2.1.1'; // mudar também em todos os "?v=" das páginas
 
 // ─── Tema claro / escuro (aplicado antes de a página aparecer) ───────────────
 function toggleTheme(){
@@ -64,8 +64,14 @@ function escObj(o){
 // ─── Datas (sempre no fuso local) ────────────────────────────────────────────
 function parseLocalDate(s){
   let y, m, d, p;
-  if((p = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '')))        [, y, m, d] = p;
-  else if((p = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''))) [, d, m, y] = p;
+  s = String(s ?? '').trim();
+  // Data em número de série do Excel (ex.: 46448 = 02/03/2027), de 2000 a 2099
+  if(/^\d{5}([.,]\d+)?$/.test(s)){
+    const n = parseInt(s, 10);
+    return n >= 36526 && n <= 73050 ? new Date(1899, 11, 30 + n) : null;
+  }
+  if((p = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)))        [, y, m, d] = p;
+  else if((p = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s))) [, d, m, y] = p;
   else return null;
   const dt = new Date(+y, +m - 1, +d);
   return dt.getMonth() === +m - 1 && dt.getDate() === +d ? dt : null;
@@ -78,6 +84,17 @@ function calcDaysFrom(s){
 }
 function localISO(d = new Date()){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// AAAA-MM-DD quando a data é reconhecida; senão devolve o texto original
+function normalizeDate(val){
+  const d = parseLocalDate(val);
+  return d ? localISO(d) : (val||'');
+}
+// Padroniza as datas já gravadas: o campo de data do formulário só aceita AAAA-MM-DD
+function normalizeDates(list){
+  list.forEach(r => ['validadeEND','validadeLing','venc','validade'].forEach(f => { if(r?.[f]) r[f] = normalizeDate(r[f]); }));
+  return list;
 }
 
 // ─── IDs numéricos que não se repetem entre usuários nem após exclusões ──────
@@ -365,4 +382,4 @@ const Sync = (() => {
   return { load, start, save, flush, hasPending: () => Object.values(st).some(s => s.dirty) };
 })();
 
-if(typeof module !== 'undefined') module.exports = { esc, escObj, parseLocalDate, calcDaysFrom, localISO, newId, parseCSV, decodeText, merge3, mergeEdit, deepEq, Sync, IDB };
+if(typeof module !== 'undefined') module.exports = { esc, escObj, parseLocalDate, calcDaysFrom, localISO, normalizeDate, normalizeDates, newId, parseCSV, decodeText, merge3, mergeEdit, deepEq, Sync, IDB };

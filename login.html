@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1">
+<link rel="stylesheet" href="css/styles.css?v=2.1.1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1"></script>
+<script src="js/common.js?v=2.1.1"></script>
 <title>PCM 2.1 — Acesso</title>
 <style>
 body {
@@ -85,7 +85,7 @@ body {
 }
 .pass-toggle:hover { color: var(--navy); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1">
+<link rel="stylesheet" href="css/theme.css?v=2.1.1">
 </head>
 <body class="login-page">
 
@@ -163,7 +163,7 @@ const _db   = firebase.firestore();
 
 // Redirect se já logado (flag evita redirect durante o cadastro)
 let _registering = false;
-_auth.onAuthStateChanged(user => { if (user && !_registering) location.href = 'home.html'; });
+_auth.onAuthStateChanged(user => { if (user && !_registering) location.href = 'home.html?v=' + PCM_VERSION; });
 
 // Aviso quando a Home recusa o acesso
 const MOTIVOS = {

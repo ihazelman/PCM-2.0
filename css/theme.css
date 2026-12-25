@@ -227,7 +227,8 @@ tbody td { padding:10px 12px; font-variant-numeric:tabular-nums; }
 .modal-tag, .modal-tag-delete { border-radius:999px; padding:4px 11px; }
 #modalTag { background:#0014dc !important; color:#fff !important; }
 .chk-na-wrap { background:var(--bg); border-radius:10px; }
-.dd-cols { border-radius:12px; }
+.dd-cols { border-radius:12px; height:clamp(260px,calc(92vh - 250px),560px); }
+.dd-col { min-width:0; }
 .dd-item { border-radius:10px; }
 .dd-item.drag-over { background:var(--orange-bg); }
 .dup-alert { background:var(--amber-bg); color:var(--text2); border-radius:12px; }

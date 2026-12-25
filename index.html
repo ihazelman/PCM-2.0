@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.1">
+<link rel="stylesheet" href="css/styles.css?v=2.1.2">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.1"></script>
+<script src="js/common.js?v=2.1.2"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.1">
+<link rel="stylesheet" href="css/theme.css?v=2.1.2">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.1" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.2" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -1333,7 +1333,8 @@ let _ddTempAssigned = [];
 
 function buildDDUI2(contId){
   const assignedElsewhere = getAllAssignedIds(contId);
-  const available = items.filter(it => it.id !== contId && !_ddTempAssigned.includes(it.id) && !assignedElsewhere.has(it.id));
+  // Contentores e skids não entram na lista: só o que pode ir dentro deles
+  const available = items.filter(it => it.categoria !== 'Contentor' && it.categoria !== 'SKID' && !_ddTempAssigned.includes(it.id) && !assignedElsewhere.has(it.id));
   const assigned  = _ddTempAssigned.map(id=>items.find(it=>it.id===id)).filter(Boolean);
 
   const renderItem = (raw, side) => {
@@ -1355,7 +1356,7 @@ function buildDDUI2(contId){
   };
 
   const leftHtml  = available.map(it=>renderItem(it,'left')).join('') ||
-    `<div class="dd-hint">✓ Todos os itens foram adicionados ao contentor.</div>`;
+    `<div class="dd-hint">Nenhum item disponível para adicionar.</div>`;
   const rightHtml = assigned.map(it=>renderItem(it,'right')).join('') ||
     `<div class="dd-drop-zone" id="dd-empty-zone">⬅ Arraste ou clique em ➕ para<br>adicionar itens ao contentor</div>`;
 
@@ -1379,7 +1380,7 @@ function buildDDUI2(contId){
       </div>
       <div class="dd-list" id="dd-list-left">${leftHtml}</div>
     </div>
-    <div class="dd-col" id="dd-col-right"
+    <div class="dd-col dd-col-right" id="dd-col-right"
       ondragover="ddOver(event,'right')" ondrop="ddDrop(event,'right')" ondragleave="ddLeave(event,'right')">
       <div class="dd-col-header">
         <span>📦 Dentro do Contentor</span>
@@ -1393,7 +1394,15 @@ function buildDDUI2(contId){
 function _refreshDDUI(){
   const body = document.getElementById('modalBody');
   if(!body) return;
+  // Mantém a busca e a posição das listas depois de mover um item
+  const busca = document.getElementById('dd-search')?.value || '';
+  const rolagem = ['dd-list-left','dd-list-right'].map(id => [id, document.getElementById(id)?.scrollTop || 0]);
+  const modal = body.closest('.modal'), topo = modal?.scrollTop || 0;
   body.innerHTML = buildDDUI2(_ddContId);
+  document.getElementById('dd-search').value = busca;
+  ddFilter();
+  rolagem.forEach(([id, y]) => { document.getElementById(id).scrollTop = y; });
+  if(modal) modal.scrollTop = topo;
   setTimeout(()=>initDragDrop(_ddContId), 0);
 }
 

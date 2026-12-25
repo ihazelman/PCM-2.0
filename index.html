@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.4">
+<link rel="stylesheet" href="css/styles.css?v=2.1.5">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.4"></script>
+<script src="js/common.js?v=2.1.5"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.4">
+<link rel="stylesheet" href="css/theme.css?v=2.1.5">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.4" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.5" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -205,7 +205,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </div>
     </div>
     <div class="hero-prog">
-      <div class="hero-prog-top"><span>Validade END em dia</span><b id="hero-pct">—</b></div>
+      <div class="hero-prog-top"><span>Validade em dia</span><b id="hero-pct">—</b></div>
       <div class="prog"><div class="prog-bar" id="hero-bar"></div></div>
       <div class="hero-hint" id="hero-hint"></div>
     </div>
@@ -216,13 +216,13 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
       <span class="kpi-value" id="kpi-total-val">—</span>
       <span class="kpi-label">Total de itens</span>
-      <span class="kpi-desc">Material DPR</span>
+      <span class="kpi-desc">Material DPR a bordo</span>
     </button>
     <button type="button" class="kpi k-expired" onclick="filterByStatus('expired')" id="kpi-expired">
       <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
       <span class="kpi-value" id="kpi-expired-val">—</span>
       <span class="kpi-label">Vencidos</span>
-      <span class="kpi-desc">Validade END</span>
+      <span class="kpi-desc">END ou lingada</span>
     </button>
     <button type="button" class="kpi k-warning" onclick="filterByStatus('warning')" id="kpi-warning">
       <span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -313,12 +313,13 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
       </select>
       <select id="statusFilter" onchange="applyFilters()">
         <option value="">Todos os Status</option>
+        <option value="all">Só a bordo</option>
         <option value="expired">Vencidos</option>
         <option value="warning">Atenção (≤ 60 dias)</option>
         <option value="ok">Válidos</option>
         <option value="nd">Sem data</option>
       </select>
-      <div class="count-badge">Exibindo <span id="countBadge">—</span> itens</div>
+      <div class="count-badge">Exibindo <span id="countBadge">—</span> itens<span id="countSairam" style="color:inherit;font-weight:inherit"></span></div>
       <button class="btn btn-ghost" onclick="toggleDesembFilter(this)" id="btn-desemb-filter" title="Mostrar apenas itens desembarcados">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
         Desembarcados
@@ -742,7 +743,6 @@ function _wsKey(base){ return _activeWsId ? base + '_' + _activeWsId : base; }
 let config        = {};
 let items         = [];
 let filtered      = [];
-let activeFilter  = 'all';
 let sortCol       = 'diasEND';
 let sortDir       = 1;
 let editingId     = null;
@@ -842,20 +842,23 @@ function renderTable(){
   const enriched=filtered.map(enrichItem);
   const dupKeys=duplicateKeys();
   document.getElementById('countBadge').textContent=enriched.length;
+  const sairam=filtered.filter(saiuDeBordo).length;
+  document.getElementById('countSairam').textContent=sairam?` (${sairam} fora de bordo)`:'';
   if(!enriched.length){body.innerHTML=`<tr class="empty-row"><td colspan="15">Nenhum item encontrado.</td></tr>`;return;}
   body.innerHTML=enriched.map(raw=>{
     const item=escObj(raw);
-    const s=getStatus(item.diasEND);
+    const s=getStatus(diasSituacao(item));
     const rs=s==='expired'?'background:rgba(224,60,60,0.04);':s==='warning'?'background:rgba(232,184,75,0.04);':'';
     const naFlag = item.semValidade === true;
     const endCell = naFlag
       ? `<span class="status-pill status-na">N/A</span>`
       : `<div style="display:flex;flex-direction:column;gap:3px;">${statusBadge(item.diasEND)}${item.validadeEND?`<span class="td-mono">${fmtDate(item.validadeEND)}</span>`:''}</div>`;
     const endDias = naFlag ? `<span class="dias-value dias-nd" style="font-style:italic">N/A</span>` : diasHtml(item.diasEND);
-    const lingCell = naFlag
+    const naLing = item.semValidadeLing === true || (naFlag && !item.validadeLing);
+    const lingCell = naLing
       ? `<span style="font-style:italic;color:var(--text3);font-size:11px;">N/A</span>`
       : (item.validadeLing?`<span class="td-mono bright">${fmtDate(item.validadeLing)}</span>`:'<span style="color:var(--text-dim)">—</span>');
-    const lingDias = naFlag ? `<span class="dias-value dias-nd" style="font-style:italic">N/A</span>` : diasHtml(item.diasLing);
+    const lingDias = naLing ? `<span class="dias-value dias-nd" style="font-style:italic">N/A</span>` : diasHtml(item.diasLing);
     // Badge de duplicidade na linha — duplicado = Descrição E NS/TAG iguais
     const isDup = dupKeys.has(dupKey(raw));
     const dupBadge = isDup ? `<span title="Descrição + NS/TAG duplicados" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:var(--amber);color:#fff;font-size:9px;font-weight:700;margin-left:4px;cursor:help;flex-shrink:0;">!</span>` : '';
@@ -1495,7 +1498,6 @@ function renderSubitemsBlock(contId, colspan){
 }
 
 // ─── Contentor Tab ───────────────────────────────────────────────────────────
-const saiuDeBordo = it => !!(it.desembarcado || it.transbordado);
 let contFiltro = ''; // '', 'desembarcado' ou 'transbordado'
 function toggleContFiltro(tipo){
   contFiltro = contFiltro === tipo ? '' : tipo;
@@ -1535,7 +1537,7 @@ function renderContentorTable(){
       <td class="td-mono bright">${item.ns || '—'}</td>
       <td class="td-mono">${fmtDate(item.validadeEND)}</td>
       <td><div style="display:flex;flex-direction:column;gap:3px;">${statusBadge(dias)}${diasHtml(dias)}</div></td>
-      <td class="td-mono">${fmtDate(item.validadeLing)}</td>
+      <td><div style="display:flex;flex-direction:column;align-items:center;gap:3px;"><span class="td-mono">${fmtDate(item.validadeLing) || '—'}</span>${temLingada(item)?diasHtml(calcDaysFrom(item.validadeLing)):''}</div></td>
       <td><div class="td-actions">
         <button class="cont-expand-btn ${isExp?'expanded':''}" onclick="toggleContSubrow(${item.id})">
           ${isExp?'▼':'▶'} Itens${subBadge}
@@ -1565,12 +1567,13 @@ function applyFilters(){
   const search  = document.getElementById('searchInput').value.toLowerCase();
   const cat     = document.getElementById('catFilter').value;
   const statusSel = document.getElementById('statusFilter').value;
+  ['all','expired','warning','ok','nd'].forEach(k => document.getElementById('kpi-'+k).classList.toggle('active', k===statusSel));
   filtered = items.filter(item => {
-    const enriched = enrichItem(item);
     const ms = !search || [item.descricao,item.ns,item.np,item.idLingada].some(v=>(v||'').toLowerCase().includes(search));
     const mc = !cat || item.categoria === cat;
-    const s  = getStatus(enriched.diasEND);
-    const mst = statusSel ? s===statusSel : (activeFilter==='all' || s===activeFilter);
+    // Com um status escolhido, a tabela mostra os mesmos itens que o card contou
+    const aBordo = !saiuDeBordo(item) || showOnlyDesemb || showOnlyTransb;
+    const mst = !statusSel || (aBordo && (statusSel==='all' || getStatus(diasSituacao(item))===statusSel));
     return ms && mc && mst;
   });
   // Filtros de desembarcados / transbordados
@@ -1587,12 +1590,11 @@ function applyFilters(){
 }
 
 function filterByStatus(s){
-  if(activeMainTab !== 'dpr') switchTab('dpr', document.querySelector('.sidebar-item[data-tab="dpr"]'));
-  activeFilter = s;
-  document.getElementById('statusFilter').value = '';
-  ['all','expired','warning','ok','nd'].forEach(k =>
-    document.getElementById(`kpi-${k}`).classList.toggle('active', k===s)
-  );
+  const jaNoDPR = activeMainTab === 'dpr';
+  if(!jaNoDPR) switchTab('dpr', document.querySelector('.sidebar-item[data-tab="dpr"]'));
+  // Clicar de novo no mesmo card limpa o filtro
+  const sel = document.getElementById('statusFilter');
+  sel.value = jaNoDPR && sel.value === s ? '' : s;
   applyFilters();
 }
 
@@ -1626,11 +1628,12 @@ function updateNavBadges(){
     el.classList.toggle('red', venc > 0);
     el.title = venc ? `${venc} vencido(s) de ${total}` : `${total} item(s)`;
   };
-  const conts = items.filter(it => it.categoria==='Contentor' || it.categoria==='SKID');
-  const contsABordo = conts.filter(it => !saiuDeBordo(it));
+  const aBordo = items.filter(it => !saiuDeBordo(it));
+  const contsABordo = loContentores();
+  const sit = list => list.filter(it => getStatus(diasSituacao(it)) === 'expired').length;
   const venc = (list, campo) => list.filter(r => vencido(r[campo])).length;
-  set('dpr', items.length, venc(items, 'validadeEND'));
-  set('contentor', contsABordo.length, venc(contsABordo, 'validadeEND'));
+  set('dpr', aBordo.length, sit(aBordo));
+  set('contentor', contsABordo.length, sit(contsABordo));
   set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
   Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
   set('loadout', loContentores().filter(it => loItens(it.id).length).length, 0);
@@ -1642,8 +1645,9 @@ function renderHero(){
 }
 
 function updateKPIs(){
-  const c={total:items.length,expired:0,warning:0,ok:0,nd:0};
-  items.forEach(item=>{c[getStatus(calcDaysFrom(item.validadeEND))]++;});
+  const aBordo=items.filter(it=>!saiuDeBordo(it));
+  const c={total:aBordo.length,expired:0,warning:0,ok:0,nd:0};
+  aBordo.forEach(item=>{c[getStatus(diasSituacao(item))]++;});
   document.getElementById('kpi-total-val').textContent=c.total;
   document.getElementById('kpi-expired-val').textContent=c.expired;
   document.getElementById('kpi-warning-val').textContent=c.warning;
@@ -2112,8 +2116,9 @@ function exportExcelCompleto(){
   // ══════════════════════════════
   // SECÇÃO 1 — KPIs
   // ══════════════════════════════
-  const kpiData = {total:items.length,expired:0,warning:0,ok:0,nd:0};
-  items.forEach(it=>{ kpiData[getStatus(calcDaysFrom(it.validadeEND))]++; });
+  const aBordo = items.filter(it=>!saiuDeBordo(it));
+  const kpiData = {total:aBordo.length,expired:0,warning:0,ok:0,nd:0};
+  aBordo.forEach(it=>{ kpiData[getStatus(diasSituacao(it))]++; });
 
   const kpiBlock = `
   <table style="width:100%;border-collapse:collapse;margin-bottom:4px;">
@@ -2122,11 +2127,11 @@ function exportExcelCompleto(){
     <tr>
       <td style="width:20%;padding:12px;background:#EEF3FB;border:1px solid #c0cce8;text-align:center;">
         <div style="font-size:28px;font-weight:700;color:#003087;font-family:monospace">${kpiData.total}</div>
-        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#5a6a80;margin-top:3px;">Total de Itens</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#5a6a80;margin-top:3px;">Itens a Bordo</div>
       </td>
       <td style="width:20%;padding:12px;background:#FEE2E2;border:1px solid #f0a0a0;text-align:center;">
         <div style="font-size:28px;font-weight:700;color:#B91C1C;font-family:monospace">${kpiData.expired}</div>
-        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#B91C1C;margin-top:3px;">Vencidos END</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#B91C1C;margin-top:3px;">Vencidos (END ou lingada)</div>
       </td>
       <td style="width:20%;padding:12px;background:#FEF3C7;border:1px solid #f0c040;text-align:center;">
         <div style="font-size:28px;font-weight:700;color:#B45309;font-family:monospace">${kpiData.warning}</div>
@@ -2134,7 +2139,7 @@ function exportExcelCompleto(){
       </td>
       <td style="width:20%;padding:12px;background:#D1FAE5;border:1px solid #6ee7b7;text-align:center;">
         <div style="font-size:28px;font-weight:700;color:#065F46;font-family:monospace">${kpiData.ok}</div>
-        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#065F46;margin-top:3px;">Válidos END</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#065F46;margin-top:3px;">Válidos</div>
       </td>
       <td style="width:20%;padding:12px;background:#F3F4F6;border:1px solid #d1d5db;text-align:center;">
         <div style="font-size:28px;font-weight:700;color:#6B7280;font-family:monospace">${kpiData.nd}</div>
@@ -2149,6 +2154,7 @@ function exportExcelCompleto(){
   const dprRows = items.map(escObj).map((it,i) => {
     const dias = calcDaysFrom(it.validadeEND);
     const diasL = calcDaysFrom(it.validadeLing);
+    const naLing = it.semValidadeLing === true || (it.semValidade === true && !it.validadeLing);
     const sc = stColor(dias);
     const rowBg = (i%2===0)?'#ffffff':'#f7f9ff';
     const naFlag = it.semValidade === true;
@@ -2162,9 +2168,9 @@ function exportExcelCompleto(){
         td(`<div style="background:${sc.bg};color:${sc.fg};border-radius:4px;padding:3px 8px;font-size:10px;font-weight:700;display:inline-block">${sc.txt}</div><br><span style="font-size:10px;font-family:monospace;color:#5a6a80">${it.validadeEND?fmtDate(it.validadeEND):''}</span>`)}
       ${naFlag ? td('<span style="color:#6b7280;font-style:italic;font-size:10px">N/A</span>') :
         td(diasStr(dias), `font-family:monospace;font-weight:700;color:${sc.fg};text-align:center`)}
-      ${naFlag ? td('<span style="color:#6b7280;font-style:italic;font-size:10px">N/A</span>') :
+      ${naLing ? td('<span style="color:#6b7280;font-style:italic;font-size:10px">N/A</span>') :
         td(it.validadeLing?fmtDate(it.validadeLing):'—', 'font-family:monospace;font-size:10px;color:#5a6a80')}
-      ${naFlag ? td('<span style="color:#6b7280;font-style:italic;font-size:10px">N/A</span>') :
+      ${naLing ? td('<span style="color:#6b7280;font-style:italic;font-size:10px">N/A</span>') :
         td(diasStr(diasL), `font-family:monospace;font-weight:600;color:${stColor(diasL).fg};text-align:center`)}
       ${td(it.idLingada||'', 'font-family:monospace;font-size:10px')}
       ${td(it.rtEmb||'', 'font-family:monospace;font-size:10px;color:#5a6a80')}

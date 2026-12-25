@@ -55,6 +55,16 @@ test('datas em número de série do Excel são convertidas', () => {
     [{ id: 1, validadeEND: '2027-03-02', ns: '46448', venc: '' }]);
 });
 
+test('situação usa o primeiro vencimento entre END e lingada', () => {
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return P.localISO(x); };
+  assert.equal(P.diasSituacao({ validadeEND: d(67), validadeLing: d(39) }), 39);
+  assert.equal(P.diasSituacao({ validadeEND: d(10), validadeLing: d(39) }), 10);
+  assert.equal(P.diasSituacao({ semValidade: true, validadeEND: d(-5), validadeLing: d(39) }), 39);
+  assert.equal(P.diasSituacao({ validadeEND: d(67), semValidadeLing: true, validadeLing: d(1) }), 67);
+  assert.equal(P.diasSituacao({ semValidade: true }), null);
+  assert.equal(P.saiuDeBordo({ transbordado: true }), true);
+});
+
 test('escape cobre aspas e não aceita id em texto', () => {
   assert.deepEqual(P.escObj({ id: '1);alert(1', d: `1/2" <b>'` }), { id: 0, d: '1/2&quot; &lt;b&gt;&#39;' });
 });

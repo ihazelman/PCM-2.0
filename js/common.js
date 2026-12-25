@@ -1,7 +1,7 @@
 /**
  * PCM 2.1 — código compartilhado por login.html, home.html e index.html
  */
-const PCM_VERSION = '2.1.4'; // mudar também em todos os "?v=" das páginas
+const PCM_VERSION = '2.1.5'; // mudar também em todos os "?v=" das páginas
 
 // ─── Tema claro / escuro (aplicado antes de a página aparecer) ───────────────
 function toggleTheme(){
@@ -95,6 +95,15 @@ function normalizeDate(val){
 function normalizeDates(list){
   list.forEach(r => ['validadeEND','validadeLing','venc','validade'].forEach(f => { if(r?.[f]) r[f] = normalizeDate(r[f]); }));
   return list;
+}
+
+// ─── Situação do item (cards, filtros, menu e home usam a mesma regra) ───────
+const saiuDeBordo = it => !!(it.desembarcado || it.transbordado);
+const temLingada  = it => !!it.validadeLing && it.semValidadeLing !== true;
+// Dias até o primeiro vencimento entre END e lingada; null quando não há data
+function diasSituacao(it){
+  const dias = [it.semValidade === true ? null : calcDaysFrom(it.validadeEND), temLingada(it) ? calcDaysFrom(it.validadeLing) : null].filter(d => d !== null);
+  return dias.length ? Math.min(...dias) : null;
 }
 
 // ─── IDs numéricos que não se repetem entre usuários nem após exclusões ──────
@@ -382,4 +391,4 @@ const Sync = (() => {
   return { load, start, save, flush, hasPending: () => Object.values(st).some(s => s.dirty) };
 })();
 
-if(typeof module !== 'undefined') module.exports = { esc, escObj, parseLocalDate, calcDaysFrom, localISO, normalizeDate, normalizeDates, newId, parseCSV, decodeText, merge3, mergeEdit, deepEq, Sync, IDB };
+if(typeof module !== 'undefined') module.exports = { esc, escObj, parseLocalDate, calcDaysFrom, localISO, normalizeDate, normalizeDates, saiuDeBordo, diasSituacao, newId, parseCSV, decodeText, merge3, mergeEdit, deepEq, Sync, IDB };

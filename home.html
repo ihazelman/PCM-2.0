@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.4">
+<link rel="stylesheet" href="css/styles.css?v=2.1.5">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.4"></script>
+<script src="js/common.js?v=2.1.5"></script>
 <title>PCM 2.1 — Home</title>
 <style>
 .ws-count {
@@ -180,7 +180,7 @@
 .empty-state h3 { font-family: var(--font-ui); font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
 .empty-state p  { font-family: var(--font-ui); font-size: var(--fs-md); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.4">
+<link rel="stylesheet" href="css/theme.css?v=2.1.5">
 </head>
 <body>
 
@@ -230,15 +230,15 @@
       </div>
     </div>
     <div class="hero-prog">
-      <div class="hero-prog-top"><span>Validade END em dia, em todos os workspaces</span><b id="hero-pct">—</b></div>
+      <div class="hero-prog-top"><span>Validade em dia, em todos os workspaces</span><b id="hero-pct">—</b></div>
       <div class="prog"><div class="prog-bar" id="hero-bar"></div></div>
       <div class="hero-hint" id="hero-hint"></div>
     </div>
   </section>
   <div class="kpi-row">
     <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="kpi-value" id="sum-ws">—</span><span class="kpi-label">Workspaces</span><span class="kpi-desc">Operações cadastradas</span></div>
-    <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="kpi-value" id="sum-total">—</span><span class="kpi-label">Total de itens</span><span class="kpi-desc">Material DPR</span></div>
-    <div class="kpi k-expired"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="kpi-value" id="sum-exp">—</span><span class="kpi-label">Vencidos</span><span class="kpi-desc">Validade END</span></div>
+    <div class="kpi k-total"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="kpi-value" id="sum-total">—</span><span class="kpi-label">Total de itens</span><span class="kpi-desc">Material DPR a bordo</span></div>
+    <div class="kpi k-expired"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="kpi-value" id="sum-exp">—</span><span class="kpi-label">Vencidos</span><span class="kpi-desc">END ou lingada</span></div>
     <div class="kpi k-warning"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="kpi-value" id="sum-warn">—</span><span class="kpi-label">Atenção</span><span class="kpi-desc">Vencem em até 60 dias</span></div>
     <div class="kpi k-ok"><span class="kpi-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg></span><span class="kpi-value" id="sum-ok">—</span><span class="kpi-label">Válidos</span><span class="kpi-desc">Mais de 60 dias</span></div>
   </div>
@@ -474,14 +474,15 @@ function calcKPIs(wsId){
     const items = raw ? JSON.parse(raw) : [];
     if(!Array.isArray(items)) return { total:0, exp:0, warn:0, ok:0 };
     let exp=0, warn=0, ok=0;
-    items.forEach(it => {
-      const dias = it.semValidade ? null : calcDaysFrom(it.validadeEND);
+    const aBordo = items.filter(it => !saiuDeBordo(it));
+    aBordo.forEach(it => {
+      const dias = diasSituacao(it);
       if(dias === null) return;
       if(dias < 0)        exp++;
       else if(dias <= 60) warn++;
       else                ok++;
     });
-    return { total: items.length, exp, warn, ok };
+    return { total: aBordo.length, exp, warn, ok };
   }catch(e){ return { total:0, exp:0, warn:0, ok:0 }; }
 }
 

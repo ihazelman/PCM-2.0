@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.2">
+<link rel="stylesheet" href="css/styles.css?v=2.1.3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.2"></script>
+<script src="js/common.js?v=2.1.3"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.2">
+<link rel="stylesheet" href="css/theme.css?v=2.1.3">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.2" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.3" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -263,7 +263,15 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#c8cfe0" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="#c8cfe0" stroke-width="1.5" stroke-linecap="round"/></svg>
         <input type="text" id="searchContentor" placeholder="Buscar contentores ou skids..." oninput="applyFilters()">
       </div>
-      <div class="count-badge">Total: <span id="countContentor">—</span> unidades</div>
+      <div class="count-badge"><span id="countContentor">—</span> <span id="countContentorLbl" style="color:inherit;font-weight:inherit">disponíveis</span></div>
+      <button class="btn btn-ghost" onclick="toggleContFiltro('desembarcado')" id="btn-cont-desembarcado" title="Mostrar apenas contentores desembarcados">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
+        Desembarcados
+      </button>
+      <button class="btn btn-ghost" onclick="toggleContFiltro('transbordado')" id="btn-cont-transbordado" title="Mostrar apenas contentores transbordados">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 19 12"/><polyline points="13 6 19 12 13 18"/><line x1="5" y1="5" x2="5" y2="19"/></svg>
+        Transbordados
+      </button>
       <div class="controls-actions">
         <button class="btn btn-write btn-primary" onclick="openModalNew('Contentor')">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/></svg>
@@ -1182,7 +1190,6 @@ function handleDPRImport(event){
 function exportMangueirasExcel(){
   if(!mangueiras.length){ showToast('Sem mangueiras para exportar.','error'); return; }
   const cfgX = escObj(config);
-  const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="UTF-8"><style>
       body{font-family:sans-serif;}
@@ -1192,9 +1199,7 @@ function exportMangueirasExcel(){
     </style></head>
     <body>
       <table>
-        <tr><td colspan="4"><img src="${logoUrl}" width="200"></td></tr>
-        <tr><td colspan="4"><h2>RELATÓRIO DE MANGUEIRAS</h2></td></tr>
-        <tr><td colspan="4">Sonda: ${cfgX.sonda} | Supervisor: ${cfgX.sup}</td></tr>
+        ${xlsTopo(4, 'RELATÓRIO DE MANGUEIRAS', `Sonda: <b>${cfgX.sonda||'—'}</b> · Supervisor: <b>${cfgX.sup||'—'}</b>`)}
       </table>
       <table class="data-table">
         <thead><tr><th>DIMENSÃO</th><th>PRESSÃO</th><th>CERTIFICADO</th><th>VENCIMENTO</th></tr></thead>
@@ -1490,15 +1495,29 @@ function renderSubitemsBlock(contId, colspan){
 }
 
 // ─── Contentor Tab ───────────────────────────────────────────────────────────
+const saiuDeBordo = it => !!(it.desembarcado || it.transbordado);
+let contFiltro = ''; // '', 'desembarcado' ou 'transbordado'
+function toggleContFiltro(tipo){
+  contFiltro = contFiltro === tipo ? '' : tipo;
+  [['desembarcado','var(--green-bg)','var(--green)'],['transbordado','rgba(255,107,0,.1)','var(--orange)']].forEach(([t, bg, cor]) => {
+    const b = document.getElementById('btn-cont-' + t), on = contFiltro === t;
+    b.style.background = on ? bg : '';
+    b.style.color = b.style.borderColor = on ? cor : '';
+  });
+  renderContentorTable();
+}
 function renderContentorTable(){
   updateNavBadges();
   const body = document.getElementById('contentorBody');
   const contentores = items.filter(it => it.categoria === 'Contentor' || it.categoria === 'SKID');
   const search = document.getElementById('searchContentor').value.toLowerCase();
   const filteredCont = contentores.filter(it =>
-    !search || [it.descricao, it.ns, it.np].some(v => (v||'').toLowerCase().includes(search))
+    (!contFiltro || it[contFiltro] === true) &&
+    (!search || [it.descricao, it.ns, it.np].some(v => (v||'').toLowerCase().includes(search)))
   );
-  document.getElementById('countContentor').textContent = filteredCont.length;
+  // Quem já saiu de bordo continua na lista, atenuado, mas não conta como disponível
+  document.getElementById('countContentor').textContent = contFiltro ? filteredCont.length : filteredCont.filter(it => !saiuDeBordo(it)).length;
+  document.getElementById('countContentorLbl').textContent = contFiltro ? contFiltro + 's' : 'disponíveis';
   if(!filteredCont.length){
     body.innerHTML=`<tr class="empty-row"><td colspan="7">Nenhum item encontrado.</td></tr>`;
     return;
@@ -1509,7 +1528,8 @@ function renderContentorTable(){
     const isExp = expandedContId === item.id;
     const subCount = (contSubitems[item.id]||[]).length;
     const subBadge = subCount>0 ? `<span style="font-family:var(--font-mono);font-size:9px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:8px;margin-left:4px;">${subCount}</span>` : '';
-    const mainRow = `<tr>
+    const rowClass = item.desembarcado ? 'item-desembarcado' : item.transbordado ? 'item-transbordado' : '';
+    const mainRow = `<tr class="${rowClass}">
       <td>${catBadge(item.categoria)}</td>
       <td class="td-desc"><span>${item.descricao}</span></td>
       <td class="td-mono bright">${item.ns || '—'}</td>
@@ -1523,6 +1543,12 @@ function renderContentorTable(){
         <button class="btn btn-edit" onclick="openModalEdit(${item.id})" title="Editar">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           Editar
+        </button>
+        <button class="btn btn-des btn-icon ${item.desembarcado?'ativo':''}" onclick="openDesembModal(${item.id},'desembarque')" title="${item.desembarcado?'Desembarcado — clique para editar/desfazer':'Registrar desembarque'}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
+        </button>
+        <button class="btn btn-transb btn-icon ${item.transbordado?'ativo':''}" onclick="openDesembModal(${item.id},'transbordo')" title="${item.transbordado?'Transbordado — clique para editar/desfazer':'Registrar transbordo'}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 19 12"/><polyline points="13 6 19 12 13 18"/><line x1="5" y1="5" x2="5" y2="19"/></svg>
         </button>
       </div></td>
     </tr>`;
@@ -1601,9 +1627,10 @@ function updateNavBadges(){
     el.title = venc ? `${venc} vencido(s) de ${total}` : `${total} item(s)`;
   };
   const conts = items.filter(it => it.categoria==='Contentor' || it.categoria==='SKID');
+  const contsABordo = conts.filter(it => !saiuDeBordo(it));
   const venc = (list, campo) => list.filter(r => vencido(r[campo])).length;
   set('dpr', items.length, venc(items, 'validadeEND'));
-  set('contentor', conts.length, venc(conts, 'validadeEND'));
+  set('contentor', contsABordo.length, venc(contsABordo, 'validadeEND'));
   set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
   Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
   set('loadout', conts.filter(it => normSubIds(it.id).length).length, 0);
@@ -2026,10 +2053,19 @@ function _xls(prefix){
   return ['LISMAT', prefix, safe(config.sonda), safe(config.poco), d].filter(Boolean).join(' - ') + '.xls';
 }
 
+// Topo comum das planilhas: logo, título e dados da operação.
+// O Excel não entende degradê, float nem filter, e precisa de largura e altura na imagem.
+function xlsTopo(ncols, titulo, info){
+  const logo = new URL('img/logo.png', location.href).href;
+  return `
+    <tr><td colspan="${ncols}" height="52" style="height:39pt;background:#ffffff;border:none;vertical-align:middle;"><img src="${logo}" width="152" height="38"></td></tr>
+    <tr><td colspan="${ncols}" height="32" style="height:24pt;background:#003087;color:#ffffff;font-size:14pt;font-weight:700;padding:6px 14px;border-bottom:3px solid #FF6B00;vertical-align:middle;">${titulo}</td></tr>
+    <tr><td colspan="${ncols}" height="${ncols<8?38:24}" style="height:${ncols<8?28.5:18}pt;white-space:normal;background:#f0f4fb;color:#5a6a80;font-size:9pt;padding:4px 14px;vertical-align:middle;">${info}</td></tr>`;
+}
+
 // ─── Export Excel Completo ────────────────────────────────────────────────────
 function exportExcelCompleto(){
   const cfgX = escObj(config);
-  const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
 
   // ── helpers de status ──
@@ -2046,7 +2082,7 @@ function exportExcelCompleto(){
     return `
     <tr><td colspan="${ncols}" style="height:8px;border:none;background:#fff"></td></tr>
     <tr>
-      <td colspan="${ncols}" style="background:linear-gradient(135deg,#001f6b,#003087);color:#fff;font-size:15px;font-weight:700;padding:10px 14px;letter-spacing:.04em;border-bottom:3px solid #FF6B00;">
+      <td colspan="${ncols}" style="background:#003087;color:#ffffff;font-size:15px;font-weight:700;padding:10px 14px;letter-spacing:.04em;border-bottom:3px solid #FF6B00;">
         ${titulo}
       </td>
     </tr>
@@ -2261,15 +2297,7 @@ function exportExcelCompleto(){
 
   <!-- LOGO + TÍTULO -->
   <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
-    <tr>
-      <td style="padding:16px 20px;background:linear-gradient(135deg,#001f6b,#003087);border-bottom:4px solid #FF6B00;">
-        <img src="${logoUrl}" width="160" style="filter:brightness(0) invert(1);vertical-align:middle;">
-        <span style="color:#fff;font-size:18px;font-weight:700;margin-left:20px;vertical-align:middle;letter-spacing:-.01em;">
-          Planejamento e Controle de Material &nbsp;
-          <span style="font-size:11px;color:rgba(255,255,255,.6);font-weight:400"> ${today}</span>
-        </span>
-      </td>
-    </tr>
+    ${xlsTopo(12, 'Planejamento e Controle de Material', `Gerado em: <b>${today}</b>`)}
   </table>
 
   ${kpiBlock}
@@ -2593,7 +2621,6 @@ function exportGenericExcel(tabKey){
   const data = genericData[tabKey];
   if(!data.length){ showToast('Sem dados para exportar.','error'); return; }
   const cfgX = escObj(config);
-  const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
   const thead = cfg.xlsHead.map(h=>`<th>${h}</th>`).join('');
   const tbody = data.map(escObj).map(r =>
     `<tr>${cfg.xlsCols.map(c=>`<td>${r[c]||''}</td>`).join('')}</tr>`
@@ -2607,10 +2634,7 @@ function exportGenericExcel(tabKey){
     </style></head>
     <body>
       <table>
-        <tr><td colspan="8"><img src="${logoUrl}" width="180"></td></tr>
-        <tr><td colspan="8" class="ttl">LISMAT — ${cfg.label.toUpperCase()}S</td></tr>
-        <tr><td><b>Sonda:</b></td><td>${cfgX.sonda}</td><td><b>Supervisor:</b></td><td>${cfgX.sup}</td></tr>
-        <tr></tr>
+        ${xlsTopo(cfg.xlsHead.length, `LISMAT — ${{sobressalentes:'SOBRESSALENTES',consumiveis:'CONSUMÍVEIS',ferrmanual:'FERRAMENTAS MANUAIS',quimicos:'FERRAMENTAS ESPECIAIS'}[tabKey]}`, `Sonda: <b>${cfgX.sonda||'—'}</b> · Supervisor: <b>${cfgX.sup||'—'}</b>`)}
       </table>
       <table class="dt"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
     </body></html>`;
@@ -2875,9 +2899,8 @@ function exportLoadOutSelecionados(tipo){
 
   if(tipo==='excel'){
     const cfgX = escObj(config);
-    const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
-    const th = s=>`<th style="background:#003087;color:#fff;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;">${s}</th>`;
-    const td = (s,e='')=>`<td style="padding:7px 10px;border:1px solid #dde4f0;font-size:11px;${e}">${s||'—'}</td>`;
+    const th = s=>`<th style="background:#003087;color:#fff;padding:8px 10px;font-size:9pt;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;">${s}</th>`;
+    const td = (s,e='')=>`<td style="padding:7px 10px;border:1px solid #dde4f0;font-size:9pt;${e}">${s||'—'}</td>`;
     const scBg={expired:'#fee2e2',warning:'#fef3c7',ok:'#d1fae5',nd:'#f3f4f6'};
     const scFg={expired:'#b91c1c',warning:'#b45309',ok:'#065f46',nd:'#6b7280'};
 
@@ -2885,23 +2908,23 @@ function exportLoadOutSelecionados(tipo){
     struct.map(s=>({cont:escObj(s.cont), subItems:s.subItems.map(escObj)})).forEach(({cont,subItems})=>{
       const dias=calcDaysFrom(cont.validadeEND); const s=getStatus(dias);
       sections+=`
-      <tr><td colspan="8" style="background:linear-gradient(90deg,#001f6b,#003087);color:#fff;padding:10px 14px;font-size:13px;font-weight:700;border-bottom:3px solid #FF6B00;">
-        ${cont.categoria}: ${cont.descricao}
-        <span style="float:right;font-size:10px;opacity:.7">NS: ${cont.ns||'—'} · RT Des: ${cont.rtDes||'—'}</span>
-      </td></tr>
+      <tr>
+      <td colspan="4" height="30" style="height:22.5pt;background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;font-weight:700;border-bottom:3px solid #FF6B00;vertical-align:middle;">${cont.categoria.toUpperCase()}: ${cont.descricao}</td>
+      <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:9pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · RT Des: ${cont.rtDes||'—'}</td>
+    </tr>
       <tr>${th('#')}${th('Descrição')}${th('NS/TAG')}${th('NP')}${th('QTD')}${th('Val. END')}${th('RT Embarque')}${th('RT Desembarque')}</tr>
       ${subItems.map((it,i)=>{
         const ds=calcDaysFrom(it.validadeEND);const ss=getStatus(ds);
         const na=it.semValidade===true;
         return`<tr style="background:${i%2===0?'#fff':'#f9fbff'}">
-          ${td(String(i+1).padStart(2,'0'),'text-align:center;color:#6b7280;font-family:monospace')}
-          ${td(`<b>${it.descricao}</b>`,'font-size:12px')}
-          ${td(it.ns||'—','font-family:monospace;color:#003087;font-weight:600')}
-          ${td(it.np||'—','font-family:monospace')}
+          ${td(String(i+1).padStart(2,'0'),'mso-number-format:\\@;text-align:center;color:#6b7280;font-family:monospace')}
+          ${td(`<b>${it.descricao}</b>`,'font-size:10pt')}
+          ${td(it.ns||'—','mso-number-format:\\@;font-family:monospace;color:#003087;font-weight:600')}
+          ${td(it.np||'—','mso-number-format:\\@;font-family:monospace')}
           ${td(it.qtd||'—','text-align:center;font-weight:700;color:#003087')}
           ${na?td('<i>N/A</i>'):td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[ss]};color:${scFg[ss]};font-family:monospace;font-weight:700`)}
-          ${td(it.rtEmb||'—','font-family:monospace')}
-          ${td(it.rtDes||'—','font-family:monospace;color:#e55f00;font-weight:700')}
+          ${td(it.rtEmb||'—','mso-number-format:\\@;font-family:monospace')}
+          ${td(it.rtDes||'—','mso-number-format:\\@;font-family:monospace;color:#e55f00;font-weight:700')}
         </tr>`;
       }).join('')}
       <tr><td colspan="8" style="height:8px;background:#f0f4fb;border:none"></td></tr>`;
@@ -2910,17 +2933,7 @@ function exportLoadOutSelecionados(tipo){
     const xls=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
     <body style="padding:20px;">
-    <table style="width:100%;border-collapse:collapse;margin-bottom:14px;background:#ffffff;">
-      <tr style="border-bottom:2px solid #dde4f0;">
-        <td style="padding:12px 20px;width:1%;white-space:nowrap;vertical-align:middle;">
-          <img src="${logoUrl}" width="130" style="vertical-align:middle;">
-        </td>
-        <td style="padding:12px 20px;text-align:right;vertical-align:middle;font-size:11px;color:#5a6a80;">
-          Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>
-        </td>
-      </tr>
-    </table>
-    <table style="width:100%;border-collapse:collapse;">${sections}</table>
+    <table style="width:100%;border-collapse:collapse;">${xlsTopo(8, 'LOAD OUT — DESEMBARQUE', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>`)}${sections}</table>
     </body></html>`;
 
     const blob=new Blob([xls],{type:'application/vnd.ms-excel;charset=utf-8'});
@@ -3008,10 +3021,9 @@ function exportLoadOutExcel(){
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const cfgX    = escObj(config);
-  const logoUrl = "https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg";
 
-  const th  = s => `<th style="background:#003087;color:#fff;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;white-space:nowrap;">${s}</th>`;
-  const td  = (s,extra='') => `<td style="padding:7px 10px;border:1px solid #dde4f0;font-size:11px;${extra}">${s||'—'}</td>`;
+  const th  = s => `<th style="background:#003087;color:#fff;padding:8px 10px;font-size:9pt;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;white-space:nowrap;">${s}</th>`;
+  const td  = (s,extra='') => `<td style="padding:7px 10px;border:1px solid #dde4f0;font-size:9pt;${extra}">${s||'—'}</td>`;
 
   let sectionsHtml = '';
   contentores.map(escObj).forEach(cont => {
@@ -3027,36 +3039,34 @@ function exportLoadOutExcel(){
       const itS    = getStatus(itDias);
       const naFlag = it.semValidade===true;
       return `<tr style="background:${i%2===0?'#fff':'#f9fbff'}">
-        ${td(String(i+1).padStart(2,'0'),'text-align:center;color:#6b7280;font-family:monospace')}
-        ${td(`<b>${it.descricao}</b>`,'font-size:12px')}
-        ${td(it.ns||'—','font-family:monospace;color:#003087;font-weight:600')}
-        ${td(it.np||'—','font-family:monospace')}
+        ${td(String(i+1).padStart(2,'0'),'mso-number-format:\\@;text-align:center;color:#6b7280;font-family:monospace')}
+        ${td(`<b>${it.descricao}</b>`,'font-size:10pt')}
+        ${td(it.ns||'—','mso-number-format:\\@;font-family:monospace;color:#003087;font-weight:600')}
+        ${td(it.np||'—','mso-number-format:\\@;font-family:monospace')}
         ${td(it.qtd||'—','text-align:center;font-weight:700;color:#003087')}
         ${naFlag ? td('<i style="color:#6b7280">N/A</i>') : td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[itS]};color:${scFg[itS]};font-family:monospace;font-weight:700`)}
-        ${td(it.rtEmb||'—','font-family:monospace')}
-        ${td(it.rtDes||'—','font-family:monospace;color:#e55f00')}
+        ${td(it.rtEmb||'—','mso-number-format:\\@;font-family:monospace')}
+        ${td(it.rtDes||'—','mso-number-format:\\@;font-family:monospace;color:#e55f00')}
       </tr>`;
     }).join('') || `<tr><td colspan="8" style="text-align:center;padding:14px;color:#9ca3af;font-style:italic">Nenhum item associado</td></tr>`;
 
     sectionsHtml += `
     <tr><td colspan="8" style="height:12px;border:none;background:#f0f4fb"></td></tr>
     <tr>
-      <td colspan="8" style="background:linear-gradient(90deg,#001f6b,#003087);color:#fff;padding:10px 14px;font-size:13px;font-weight:700;letter-spacing:-.01em;border-bottom:3px solid #FF6B00;">
-        ${cont.categoria.toUpperCase()}: ${cont.descricao}
-        <span style="float:right;font-size:10px;font-weight:400;opacity:.7">NS: ${cont.ns||'—'} · Lingada: ${cont.idLingada||'—'}</span>
-      </td>
+      <td colspan="4" height="30" style="height:22.5pt;background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;font-weight:700;border-bottom:3px solid #FF6B00;vertical-align:middle;">${cont.categoria.toUpperCase()}: ${cont.descricao}</td>
+      <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:9pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · Lingada: ${cont.idLingada||'—'}</td>
     </tr>
     <tr>
-      <td colspan="4" style="padding:6px 14px;background:#f7f9ff;border:1px solid #dde4f0;font-size:11px;color:#5a6a80">
+      <td colspan="4" style="padding:6px 14px;background:#f7f9ff;border:1px solid #dde4f0;font-size:9pt;color:#5a6a80">
         Dimensão: <b>${cont.dimensao||'—'}</b> · Peso: <b>${cont.peso||'—'}</b>
       </td>
-      <td colspan="2" style="padding:6px 14px;background:${scBg[s]};border:1px solid #dde4f0;font-size:11px;font-weight:700;color:${scFg[s]}">
+      <td colspan="2" style="padding:6px 14px;background:${scBg[s]};border:1px solid #dde4f0;font-size:9pt;font-weight:700;color:${scFg[s]}">
         Val. END: ${cont.validadeEND?fmtDate(cont.validadeEND):'—'}
       </td>
-      <td style="padding:6px 14px;background:#f0f4fb;border:1px solid #dde4f0;font-size:11px;color:#5a6a80">
+      <td style="padding:6px 14px;background:#f0f4fb;border:1px solid #dde4f0;font-size:9pt;color:#5a6a80">
         RT Emb: <b>${cont.rtEmb||'—'}</b>
       </td>
-      <td style="padding:6px 14px;background:#fff8f0;border:1px solid #dde4f0;font-size:11px;color:#e55f00">
+      <td style="padding:6px 14px;background:#fff8f0;border:1px solid #dde4f0;font-size:9pt;color:#e55f00">
         RT Des: <b>${cont.rtDes||'—'}</b>
       </td>
     </tr>
@@ -3067,17 +3077,7 @@ function exportLoadOutExcel(){
   const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
   <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
   <body style="padding:20px;">
-  <table style="width:100%;border-collapse:collapse;margin-bottom:16px;background:#ffffff;">
-    <tr style="border-bottom:2px solid #dde4f0;">
-      <td style="padding:14px 20px;width:1%;white-space:nowrap;vertical-align:middle;">
-        <img src="${logoUrl}" width="140" style="vertical-align:middle;">
-      </td>
-      <td style="padding:14px 20px;text-align:right;vertical-align:middle;font-size:11px;color:#5a6a80;">
-        Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b>
-      </td>
-    </tr>
-  </table>
-  <table style="width:100%;border-collapse:collapse;">${sectionsHtml}</table>
+  <table style="width:100%;border-collapse:collapse;">${xlsTopo(8, 'LOAD OUT', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b>`)}${sectionsHtml}</table>
   </body></html>`;
 
   const blob = new Blob([xls],{type:'application/vnd.ms-excel;charset=utf-8'});
@@ -3348,7 +3348,6 @@ function solicExportarExcel(){
   if(!itens.length){ showToast('Selecione pelo menos um item.','warn'); return; }
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const cfgX    = escObj(config);
-  const logoUrl = 'https://www.onesubsea.slb.com/-/media/onesubseajv/images/logos/jv_mainlogo.svg';
   const th = s => `<th style="background:#003087;color:#fff;padding:9px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border:1px solid #0040a0;white-space:nowrap;">${s}</th>`;
   const td = (s,e='') => `<td style="padding:8px 12px;border:1px solid #dde4f0;font-size:11px;${e}">${s||'—'}</td>`;
 
@@ -3366,13 +3365,7 @@ function solicExportarExcel(){
   <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
   <body style="padding:20px;">
   <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
-    <tr><td style="background:linear-gradient(135deg,#001f6b,#003087);padding:14px 20px;border-bottom:4px solid #FF6B00;">
-      <img src="${logoUrl}" width="130" style="filter:brightness(0) invert(1);vertical-align:middle;">
-      <span style="color:#fff;font-size:16px;font-weight:700;margin-left:14px;vertical-align:middle;">SOLICITAÇÃO DE SOBRESSALENTES</span>
-    </td></tr>
-    <tr><td style="background:#f0f4fb;padding:7px 20px;font-size:11px;color:#5a6a80;border-bottom:1px solid #dde4f0;">
-      Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Supervisor: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Itens: <b>${itens.length}</b>
-    </td></tr>
+    ${xlsTopo(6, 'SOLICITAÇÃO DE SOBRESSALENTES', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Supervisor: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Itens: <b>${itens.length}</b>`)}
   </table>
   <table style="width:100%;border-collapse:collapse;">
     <thead><tr>

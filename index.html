@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.5">
+<link rel="stylesheet" href="css/styles.css?v=2.1.6">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.5"></script>
+<script src="js/common.js?v=2.1.6"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.5">
+<link rel="stylesheet" href="css/theme.css?v=2.1.6">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.5" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.6" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -2063,9 +2063,13 @@ function xlsTopo(ncols, titulo, info){
   const logo = new URL('img/logo.png', location.href).href;
   return `
     <tr><td colspan="${ncols}" height="52" style="height:39pt;background:#ffffff;border:none;vertical-align:middle;"><img src="${logo}" width="152" height="38"></td></tr>
-    <tr><td colspan="${ncols}" height="32" style="height:24pt;background:#003087;color:#ffffff;font-size:14pt;font-weight:700;padding:6px 14px;border-bottom:3px solid #FF6B00;vertical-align:middle;">${titulo}</td></tr>
-    <tr><td colspan="${ncols}" height="${ncols<8?38:24}" style="height:${ncols<8?28.5:18}pt;white-space:normal;background:#f0f4fb;color:#5a6a80;font-size:9pt;padding:4px 14px;vertical-align:middle;">${info}</td></tr>`;
+    <tr><td colspan="${ncols}" height="32" style="height:24pt;background:#003087;color:#ffffff;font-family:Calibri,Arial,sans-serif;font-size:${ncols<8?16:18}pt;font-weight:700;text-align:center;border-bottom:3px solid #FF6B00;vertical-align:middle;">${titulo}</td></tr>
+    <tr><td colspan="${ncols}" height="${ncols<8?38:24}" style="height:${ncols<8?28.5:18}pt;white-space:normal;background:#f0f4fb;color:#5a6a80;font-family:Calibri,Arial,sans-serif;font-size:9pt;padding:4px 14px;vertical-align:middle;">${info}</td></tr>`;
 }
+
+// Larguras das 8 colunas das planilhas do Load Out, em pontos
+const LO_COLS = [35, 245.5, 129.5, 127, 41.5, 86, 106.5, 106]
+  .map(pt => `<col width="${Math.round(pt / .75)}" style="mso-width-source:userset;width:${pt}pt">`).join('');
 
 // ─── Export Excel Completo ────────────────────────────────────────────────────
 function exportExcelCompleto(){
@@ -2919,21 +2923,21 @@ function exportLoadOutSelecionados(tipo){
       sections+=`
       <tr>
       <td colspan="4" height="30" style="height:22.5pt;background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;font-weight:700;border-bottom:3px solid #FF6B00;vertical-align:middle;">${cont.categoria.toUpperCase()}: ${cont.descricao}</td>
-      <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:9pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · RT Des: ${cont.rtDes||'—'}</td>
+      <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · RT Des: ${cont.rtDes||'—'}</td>
     </tr>
       <tr>${th('#')}${th('Descrição')}${th('NS/TAG')}${th('NP')}${th('QTD')}${th('Val. END')}${th('RT Embarque')}${th('RT Desembarque')}</tr>
       ${subItems.map((it,i)=>{
         const ds=calcDaysFrom(it.validadeEND);const ss=getStatus(ds);
         const na=it.semValidade===true;
         return`<tr style="background:${i%2===0?'#fff':'#f9fbff'}">
-          ${td(String(i+1).padStart(2,'0'),'mso-number-format:\\@;text-align:center;color:#6b7280;font-family:monospace')}
+          ${td(String(i+1).padStart(2,'0'),'mso-number-format:\\@;text-align:center;color:#6b7280;')}
           ${td(`<b>${it.descricao}</b>`,'font-size:10pt')}
-          ${td(it.ns||'—','mso-number-format:\\@;font-family:monospace;color:#003087;font-weight:600')}
-          ${td(it.np||'—','mso-number-format:\\@;font-family:monospace')}
+          ${td(it.ns||'—','mso-number-format:\\@;color:#003087;font-weight:600')}
+          ${td(it.np||'—','mso-number-format:\\@;')}
           ${td(it.qtd||'—','text-align:center;font-weight:700;color:#003087')}
-          ${na?td('<i>N/A</i>'):td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[ss]};color:${scFg[ss]};font-family:monospace;font-weight:700`)}
-          ${td(it.rtEmb||'—','mso-number-format:\\@;font-family:monospace')}
-          ${td(it.rtDes||'—','mso-number-format:\\@;font-family:monospace;color:#e55f00;font-weight:700')}
+          ${na?td('<i>N/A</i>'):td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[ss]};color:${scFg[ss]};font-weight:700`)}
+          ${td(it.rtEmb||'—','mso-number-format:\\@;')}
+          ${td(it.rtDes||'—','mso-number-format:\\@;color:#e55f00;font-weight:700')}
         </tr>`;
       }).join('')}
       <tr><td colspan="8" style="height:8px;background:#f0f4fb;border:none"></td></tr>`;
@@ -2942,7 +2946,7 @@ function exportLoadOutSelecionados(tipo){
     const xls=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
     <body style="padding:20px;">
-    <table style="width:100%;border-collapse:collapse;">${xlsTopo(8, 'LOAD OUT — DESEMBARQUE', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>`)}${sections}</table>
+    <table style="width:100%;border-collapse:collapse;">${LO_COLS}${xlsTopo(8, 'LOAD OUT — DESEMBARQUE', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>`)}${sections}</table>
     </body></html>`;
 
     const blob=new Blob([xls],{type:'application/vnd.ms-excel;charset=utf-8'});
@@ -3046,14 +3050,14 @@ function exportLoadOutExcel(){
       const itS    = getStatus(itDias);
       const naFlag = it.semValidade===true;
       return `<tr style="background:${i%2===0?'#fff':'#f9fbff'}">
-        ${td(String(i+1).padStart(2,'0'),'mso-number-format:\\@;text-align:center;color:#6b7280;font-family:monospace')}
+        ${td(String(i+1).padStart(2,'0'),'mso-number-format:\\@;text-align:center;color:#6b7280;')}
         ${td(`<b>${it.descricao}</b>`,'font-size:10pt')}
-        ${td(it.ns||'—','mso-number-format:\\@;font-family:monospace;color:#003087;font-weight:600')}
-        ${td(it.np||'—','mso-number-format:\\@;font-family:monospace')}
+        ${td(it.ns||'—','mso-number-format:\\@;color:#003087;font-weight:600')}
+        ${td(it.np||'—','mso-number-format:\\@;')}
         ${td(it.qtd||'—','text-align:center;font-weight:700;color:#003087')}
-        ${naFlag ? td('<i style="color:#6b7280">N/A</i>') : td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[itS]};color:${scFg[itS]};font-family:monospace;font-weight:700`)}
-        ${td(it.rtEmb||'—','mso-number-format:\\@;font-family:monospace')}
-        ${td(it.rtDes||'—','mso-number-format:\\@;font-family:monospace;color:#e55f00')}
+        ${naFlag ? td('<i style="color:#6b7280">N/A</i>') : td(it.validadeEND?fmtDate(it.validadeEND):'—',`background:${scBg[itS]};color:${scFg[itS]};font-weight:700`)}
+        ${td(it.rtEmb||'—','mso-number-format:\\@;')}
+        ${td(it.rtDes||'—','mso-number-format:\\@;color:#e55f00')}
       </tr>`;
     }).join('') || `<tr><td colspan="8" style="text-align:center;padding:14px;color:#9ca3af;font-style:italic">Nenhum item associado</td></tr>`;
 
@@ -3061,7 +3065,7 @@ function exportLoadOutExcel(){
     <tr><td colspan="8" style="height:12px;border:none;background:#f0f4fb"></td></tr>
     <tr>
       <td colspan="4" height="30" style="height:22.5pt;background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;font-weight:700;border-bottom:3px solid #FF6B00;vertical-align:middle;">${cont.categoria.toUpperCase()}: ${cont.descricao}</td>
-      <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:9pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · Lingada: ${cont.idLingada||'—'}</td>
+      <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · Lingada: ${cont.idLingada||'—'}</td>
     </tr>
     <tr>
       <td colspan="4" style="padding:6px 14px;background:#f7f9ff;border:1px solid #dde4f0;font-size:9pt;color:#5a6a80">
@@ -3084,7 +3088,7 @@ function exportLoadOutExcel(){
   const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
   <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
   <body style="padding:20px;">
-  <table style="width:100%;border-collapse:collapse;">${xlsTopo(8, 'LOAD OUT', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Líder: <b>${cfgX.sup||'—'}</b> · Data: <b>${today}</b>`)}${sectionsHtml}</table>
+  <table style="width:100%;border-collapse:collapse;">${LO_COLS}${xlsTopo(8, 'LOAD OUT', `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Data: <b>${today}</b>`)}${sectionsHtml}</table>
   </body></html>`;
 
   const blob = new Blob([xls],{type:'application/vnd.ms-excel;charset=utf-8'});

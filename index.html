@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.7">
+<link rel="stylesheet" href="css/styles.css?v=2.1.8">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.7"></script>
+<script src="js/common.js?v=2.1.8"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.7">
+<link rel="stylesheet" href="css/theme.css?v=2.1.8">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.7" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.8" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -606,11 +606,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
     <!-- Barra de contentores selecionados para desembarque ou transbordo -->
     <div class="lo-sel-bar" id="lo-sel-bar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-      <span><span class="lo-sel-count" id="lo-sel-count">0 contentor(es)</span> selecionado(s) para:</span>
-      <div role="radiogroup" aria-label="Tipo de saída" style="display:flex;gap:14px;font-weight:600;">
-        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="radio" name="lo-tipo" value="Desembarque" checked style="accent-color:var(--orange);cursor:pointer;"> Desembarque</label>
-        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="radio" name="lo-tipo" value="Transbordo" style="accent-color:var(--orange);cursor:pointer;"> Transbordo</label>
-      </div>
+      <span><span class="lo-sel-count" id="lo-sel-count">0 contentor(es)</span> selecionado(s) <span id="lo-sel-tipos"></span></span>
       <div class="lo-sel-actions">
         <button class="lo-sel-btn excel" onclick="exportLoadOutSelecionados('excel')">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -2725,6 +2721,8 @@ async function importBackupJSON(event){
 // ══════════════════════════════════════════════════════════════════════════════
 // Estado de seleção do Load Out — Set de IDs de CONTENTORES selecionados
 let loSelected = new Set();
+let loSaida = {}; // {contId: 'Desembarque' | 'Transbordo'} — só dos selecionados
+const loTipo = contId => loSaida[contId] || 'Desembarque';
 
 // Só entra no Load Out o que está a bordo: nem desembarcado, nem transbordado
 function loContentores(){ return items.filter(it => (it.categoria==='Contentor' || it.categoria==='SKID') && !saiuDeBordo(it)); }
@@ -2738,6 +2736,16 @@ function loUpdateBar(){
   let totalItens = 0;
   loSelected.forEach(cid => { totalItens += loItens(cid).length; });
   if(count) count.textContent = `${loSelected.size} contentor(es) · ${totalItens} item(s)`;
+  Object.keys(loSaida).forEach(id => { if(!loSelected.has(Number(id))) delete loSaida[id]; });
+  const nTransb = [...loSelected].filter(id => loTipo(id) === 'Transbordo').length;
+  const tipos = document.getElementById('lo-sel-tipos');
+  if(tipos) tipos.textContent = `— ${loSelected.size - nTransb} para desembarque, ${nTransb} para transbordo`;
+  // Caixas e opções acompanham a seleção
+  document.querySelectorAll('.lo-cb-cont').forEach(cb => { cb.checked = loSelected.has(Number(cb.dataset.cont)); });
+  document.querySelectorAll('.lo-rd-saida').forEach(rd => {
+    const id = Number(rd.dataset.cont);
+    rd.checked = loSelected.has(id) && loTipo(id) === rd.value;
+  });
 }
 
 function loToggleCont(contId, checked, groupRow){
@@ -2749,6 +2757,12 @@ function loToggleCont(contId, checked, groupRow){
   const itemRows = document.querySelectorAll(`.lo-item-row[data-cont="${contId}"]`);
   itemRows.forEach(r => r.classList.toggle('selecionado', checked));
   loUpdateBar();
+}
+
+// Escolher o tipo de saída já seleciona o contentor
+function loSetSaida(contId, tipo, groupRow){
+  loSaida[contId] = tipo;
+  loToggleCont(contId, true, groupRow);
 }
 
 function loToggleAll(checked){
@@ -2819,6 +2833,9 @@ function renderLoadOut(){
             </div>
           </div>
           <div class="lo-group-right">
+            <div role="radiogroup" aria-label="Tipo de saída do contentor" onclick="event.stopPropagation()" style="display:flex;gap:12px;font-size:12px;font-weight:600;cursor:default;">
+              ${['Desembarque','Transbordo'].map(t => `<label style="display:flex;align-items:center;gap:5px;cursor:pointer;padding:6px 0;"><input type="radio" class="lo-rd-saida" name="lo-saida-${cont.id}" data-cont="${cont.id}" value="${t}" onchange="loSetSaida(${cont.id},this.value,this.closest('tr.lo-group-row'))" style="accent-color:var(--orange);cursor:pointer;">${t}</label>`).join('')}
+            </div>
             ${cont.validadeEND?`<div class="lo-info-block"><span class="lo-info-lbl">Val. END</span><div style="display:flex;align-items:center;gap:5px;">${statusBadge(dias)}<span class="td-mono">${fmtDate(cont.validadeEND)}</span>${diasHtml(dias)}</div></div>`:''}
             ${cont.validadeLing?`<div class="lo-info-block"><span class="lo-info-lbl">Val. Lingada</span><div style="display:flex;align-items:center;gap:5px;">${statusBadge(diasL)}<span class="td-mono">${fmtDate(cont.validadeLing)}</span>${diasHtml(diasL)}</div></div>`:''}
             ${cont.idLingada?`<div class="lo-info-block"><span class="lo-info-lbl">ID Lingada</span><span class="td-mono" style="font-weight:700;color:var(--navy)">${cont.idLingada}</span></div>`:''}
@@ -2869,7 +2886,6 @@ function renderLoadOut(){
 // ── Exportar/Email/Copiar apenas os selecionados ──────────────────────────────
 function exportLoadOutSelecionados(tipo){
   if(loSelected.size === 0){ showToast('Nenhum item selecionado.','error'); return; }
-  const saida = document.querySelector('input[name="lo-tipo"]:checked').value; // Desembarque ou Transbordo
 
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const contentores = loContentores().filter(cont => loItens(cont.id).length > 0);
@@ -2880,13 +2896,15 @@ function exportLoadOutSelecionados(tipo){
     .filter(cont => loSelected.has(cont.id))
     .map(cont => {
       const subItems = loItens(cont.id);
-      return {cont, subItems};
-    });
+      return {cont, subItems, saida: loTipo(cont.id)};
+    })
+    .sort((a,b) => a.saida.localeCompare(b.saida)); // desembarques primeiro
+  const saidas = [...new Set(struct.map(x => x.saida))]; // tipos presentes no documento
 
   if(tipo === 'copy' || tipo === 'email'){
-    let txt = `LOAD OUT — ${saida.toUpperCase()}\n${config.sonda||'—'} · ${config.op||'—'} · ${config.poco||''}\nSupervisor: ${config.sup||''}\nData: ${today}\n${'═'.repeat(60)}\n\n`;
-    struct.forEach(({cont, subItems}, ci)=>{
-      txt += `${ci+1}. ${cont.categoria}: ${cont.descricao}\n`;
+    let txt = `LOAD OUT — ${saidas.join(' e ').toUpperCase()}\n${config.sonda||'—'} · ${config.op||'—'} · ${config.poco||''}\nSupervisor: ${config.sup||''}\nData: ${today}\n${'═'.repeat(60)}\n\n`;
+    struct.forEach(({cont, subItems, saida}, ci)=>{
+      txt += `${ci+1}. [${saida.toUpperCase()}] ${cont.categoria}: ${cont.descricao}\n`;
       if(cont.ns)       txt+=`   NS: ${cont.ns}\n`;
       if(cont.rtEmb)    txt+=`   RT Emb: ${cont.rtEmb}\n`;
       if(cont.rtDes)    txt+=`   RT Des: ${cont.rtDes}\n`;
@@ -2908,7 +2926,7 @@ function exportLoadOutSelecionados(tipo){
         .then(()=>showToast(`${struct.length} contentor(es) copiados para o clipboard!`,'success'))
         .catch(()=>{ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('Copiado!','success'); });
     } else {
-      const subject = encodeURIComponent(`Load Out ${saida} — ${config.sonda||'—'} — ${today}`);
+      const subject = encodeURIComponent(`Load Out ${saidas.join(' e ')} — ${config.sonda||'—'} — ${today}`);
       window.location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(txt)}`;
       showToast('Cliente de e-mail aberto.','success');
     }
@@ -2923,11 +2941,11 @@ function exportLoadOutSelecionados(tipo){
     const scFg={expired:'#b91c1c',warning:'#b45309',ok:'#065f46',nd:'#6b7280'};
 
     let sections='';
-    struct.map(s=>({cont:escObj(s.cont), subItems:s.subItems.map(escObj)})).forEach(({cont,subItems})=>{
+    struct.map(s=>({cont:escObj(s.cont), subItems:s.subItems.map(escObj), saida:s.saida})).forEach(({cont,subItems,saida})=>{
       const dias=calcDaysFrom(cont.validadeEND); const s=getStatus(dias);
       sections+=`
       <tr>
-      <td colspan="4" height="30" style="height:22.5pt;background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;font-weight:700;border-bottom:3px solid #FF6B00;vertical-align:middle;">${cont.categoria.toUpperCase()}: ${cont.descricao}</td>
+      <td colspan="4" height="30" style="height:22.5pt;background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;font-weight:700;border-bottom:3px solid #FF6B00;vertical-align:middle;">${saida.toUpperCase()} — ${cont.categoria.toUpperCase()}: ${cont.descricao}</td>
       <td colspan="4" style="background:#003087;color:#ffffff;padding:6px 14px;font-size:12pt;text-align:right;border-bottom:3px solid #FF6B00;vertical-align:middle;">NS: ${cont.ns||'—'} · RT Des: ${cont.rtDes||'—'}</td>
     </tr>
       <tr>${th('#')}${th('Descrição')}${th('NS/TAG')}${th('NP')}${th('QTD')}${th('Val. END')}${th('RT Embarque')}${th('RT Desembarque')}</tr>
@@ -2951,13 +2969,13 @@ function exportLoadOutSelecionados(tipo){
     const xls=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
     <body style="padding:20px;">
-    <table style="width:100%;border-collapse:collapse;">${LO_COLS}${xlsTopo(8, `LOAD OUT — ${saida.toUpperCase()}`, `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>`)}${sections}</table>
+    <table style="width:100%;border-collapse:collapse;">${LO_COLS}${xlsTopo(8, `LOAD OUT — ${saidas.join(' e ').toUpperCase()}`, `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>`)}${sections}</table>
     </body></html>`;
 
     const blob=new Blob([xls],{type:'application/vnd.ms-excel;charset=utf-8'});
     const link=document.createElement('a');
     link.href=URL.createObjectURL(blob);
-    link.download = _xls(`LoadOut_${saida}`);
+    link.download = _xls(`LoadOut_${saidas.join('_')}`);
     link.click();
     showToast(`Excel gerado: ${loSelected.size} contentor(es).`,'success');
   }

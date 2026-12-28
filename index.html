@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.9">
+<link rel="stylesheet" href="css/styles.css?v=2.1.10">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.9"></script>
+<script src="js/common.js?v=2.1.10"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.9">
+<link rel="stylesheet" href="css/theme.css?v=2.1.10">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.9" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.10" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -1636,7 +1636,7 @@ function updateNavBadges(){
   set('contentor', contsABordo.length, sit(contsABordo));
   set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
   Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
-  set('loadout', loContentores().filter(it => loItens(it.id).length).length, 0);
+  set('loadout', loContentores().length, 0);
 }
 
 function renderHero(){
@@ -2800,15 +2800,12 @@ function renderLoadOut(){
   if(!body) return;
 
   const foco = document.activeElement; // não interromper quem está digitando o destino
-  const contentores = loContentores().filter(cont => loItens(cont.id).length > 0);
+  const contentores = loContentores();
   // Quem saiu do Load Out não pode continuar selecionado
   loSelected.forEach(id => { if(!contentores.some(c => c.id === id)) loSelected.delete(id); });
 
   if(!contentores.length){
-    const total = loContentores().length;
-    body.innerHTML = total > 0
-      ? `<tr class="empty-row"><td colspan="10">Nenhum contentor a bordo tem itens associados a bordo. Vá à aba <b>Contentor / Skid</b> e use <b>Gerenciar Itens</b>.</td></tr>`
-      : `<tr class="empty-row"><td colspan="10">Nenhum contentor a bordo. Adicione na aba <b>Contentor / Skid</b>.</td></tr>`;
+    body.innerHTML = `<tr class="empty-row"><td colspan="10">Nenhum contentor a bordo. Adicione na aba <b>Contentor / Skid</b>.</td></tr>`;
     loSelected.clear(); loUpdateBar();
     return;
   }
@@ -2883,6 +2880,8 @@ function renderLoadOut(){
           <td class="rt-cell" style="color:var(--orange)">${it.rtDes||'—'}</td>
         </tr>`;
       });
+    } else {
+      html += `<tr class="lo-item-row${selCont?' selecionado':''}" data-cont="${cont.id}"><td colspan="10" style="text-align:center;color:var(--text3);font-style:italic;">Nenhum item associado a bordo</td></tr>`;
     }
 
     if(ci < contentores.length - 1){
@@ -2902,9 +2901,8 @@ function exportLoadOutSelecionados(tipo){
   if(loSelected.size === 0){ showToast('Nenhum item selecionado.','error'); return; }
 
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const contentores = loContentores().filter(cont => loItens(cont.id).length > 0);
+  const contentores = loContentores();
 
-  // Montar estrutura: apenas contentores que têm pelo menos 1 item selecionado
   // loSelected contém IDs de CONTENTORES selecionados
   const struct = contentores
     .filter(cont => loSelected.has(cont.id))
@@ -2929,7 +2927,7 @@ function exportLoadOutSelecionados(tipo){
       if(cont.ns)       txt+=`   NS: ${cont.ns}\n`;
       if(cont.rtEmb)    txt+=`   RT Emb: ${cont.rtEmb}\n`;
       if(cont.rtDes)    txt+=`   RT Des: ${cont.rtDes}\n`;
-      txt += `\n   ITENS SELECIONADOS (${subItems.length}):\n`;
+      txt += subItems.length ? `\n   ITENS SELECIONADOS (${subItems.length}):\n` : '\n   Nenhum item associado a bordo\n';
       subItems.forEach((it,i)=>{
         txt+=`   ${String(i+1).padStart(2,'0')}. ${it.descricao}`;
         if(it.ns) txt+=` · NS: ${it.ns}`;
@@ -2984,7 +2982,7 @@ function exportLoadOutSelecionados(tipo){
           ${td(it.rtEmb||'—','mso-number-format:\\@;')}
           ${td(it.rtDes||'—','mso-number-format:\\@;color:#e55f00;font-weight:700')}
         </tr>`;
-      }).join('')}
+      }).join('') || `<tr><td colspan="8" style="text-align:center;padding:14px;color:#9ca3af;font-style:italic">Nenhum item associado a bordo</td></tr>`}
       <tr><td colspan="8" style="height:8px;background:#f0f4fb;border:none"></td></tr>`;
     });
 

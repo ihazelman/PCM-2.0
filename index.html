@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.10">
+<link rel="stylesheet" href="css/styles.css?v=2.1.11">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.10"></script>
+<script src="js/common.js?v=2.1.11"></script>
 <title>PCM 2.1 — Materiais</title>
 <style>
 /* ── Controle de acesso por perfil ───────────────────────────────────────── */
@@ -39,7 +39,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 .role-pill-supervisor { background: #dbeafe; color: #1d4ed8; }
 .role-pill-user       { background: var(--bg); color: var(--text3); border: 1px solid var(--border2); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.10">
+<link rel="stylesheet" href="css/theme.css?v=2.1.11">
 </head>
 <body class="app-layout">
 
@@ -117,7 +117,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
 <nav class="sidebar-nav">
 
   <div class="sidebar-home">
-    <a href="home.html?v=2.1.10" class="sidebar-home-btn" title="Voltar ao Home">
+    <a href="home.html?v=2.1.11" class="sidebar-home-btn" title="Voltar ao Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
       Home
     </a>
@@ -585,8 +585,8 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
     <div class="card-title"><span class="ct-ic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>Load Out</div>
     <div class="controls">
       <div class="loadout-header-info">
-        <span class="loadout-header-title">📦 Load Out — Contentores & Itens</span>
-        <span class="loadout-header-sub">Relação de contentores com seus equipamentos associados</span>
+        <span class="loadout-header-title">📦 Load Out — Contentores, SKIDs e Tubos</span>
+        <span class="loadout-header-sub">Contentores e SKIDs com seus itens, e tubos que saem soltos</span>
       </div>
       <div class="controls-actions">
         <button class="btn btn-ghost" onclick="exportLoadOutExcel()">
@@ -606,7 +606,7 @@ body.role-user .sidebar-action-btn:not(.sidebar-action-excel) { display: none; }
     <!-- Barra de contentores selecionados para desembarque ou transbordo -->
     <div class="lo-sel-bar" id="lo-sel-bar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-      <span><span class="lo-sel-count" id="lo-sel-count">0 contentor(es)</span> selecionado(s) <span id="lo-sel-tipos"></span></span>
+      <span><span class="lo-sel-count" id="lo-sel-count">0 volume(s)</span> selecionado(s) <span id="lo-sel-tipos"></span></span>
       <div class="lo-sel-actions">
         <button class="lo-sel-btn excel" onclick="exportLoadOutSelecionados('excel')">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1636,7 +1636,7 @@ function updateNavBadges(){
   set('contentor', contsABordo.length, sit(contsABordo));
   set('mangueiras', mangueiras.length, venc(mangueiras, 'venc'));
   Object.keys(GENERIC_CFG).forEach(k => set(k, genericData[k].length, venc(genericData[k], 'validade')));
-  set('loadout', loContentores().length, 0);
+  set('loadout', loCargas().length, 0);
 }
 
 function renderHero(){
@@ -2727,7 +2727,16 @@ const loTipo = contId => loSaida[contId] || 'Desembarque';
 
 // Só entra no Load Out o que está a bordo: nem desembarcado, nem transbordado
 function loContentores(){ return items.filter(it => (it.categoria==='Contentor' || it.categoria==='SKID') && !saiuDeBordo(it)); }
-function loItens(contId){ return normSubIds(contId).map(id => items.find(it => it.id === id)).filter(it => it && !saiuDeBordo(it)); }
+function loItens(contId){
+  const carga = items.find(it => it.id === contId);
+  if(carga?.categoria === 'Tubos') return [carga]; // tubo não leva itens: a linha é ele mesmo
+  return normSubIds(contId).map(id => items.find(it => it.id === id)).filter(it => it && !saiuDeBordo(it));
+}
+// O que pode sair sozinho: Contentor, SKID e Tubos. Tubo dentro de um contentor a bordo sai com ele.
+function loCargas(){
+  const dentro = new Set(loContentores().flatMap(c => normSubIds(c.id)));
+  return items.filter(it => !saiuDeBordo(it) && (it.categoria==='Contentor' || it.categoria==='SKID' || (it.categoria==='Tubos' && !dentro.has(it.id))));
+}
 
 function loUpdateBar(){
   const bar   = document.getElementById('lo-sel-bar');
@@ -2736,7 +2745,7 @@ function loUpdateBar(){
   // Contar itens totais dos contentores selecionados
   let totalItens = 0;
   loSelected.forEach(cid => { totalItens += loItens(cid).length; });
-  if(count) count.textContent = `${loSelected.size} contentor(es) · ${totalItens} item(s)`;
+  if(count) count.textContent = `${loSelected.size} volume(s) · ${totalItens} item(s)`;
   Object.keys(loSaida).forEach(id => { if(!loSelected.has(Number(id))) delete loSaida[id]; });
   Object.keys(loDestino).forEach(id => { if(!loSelected.has(Number(id))) delete loDestino[id]; });
   const nTransb = [...loSelected].filter(id => loTipo(id) === 'Transbordo').length;
@@ -2800,12 +2809,12 @@ function renderLoadOut(){
   if(!body) return;
 
   const foco = document.activeElement; // não interromper quem está digitando o destino
-  const contentores = loContentores();
+  const contentores = loCargas();
   // Quem saiu do Load Out não pode continuar selecionado
   loSelected.forEach(id => { if(!contentores.some(c => c.id === id)) loSelected.delete(id); });
 
   if(!contentores.length){
-    body.innerHTML = `<tr class="empty-row"><td colspan="10">Nenhum contentor a bordo. Adicione na aba <b>Contentor / Skid</b>.</td></tr>`;
+    body.innerHTML = `<tr class="empty-row"><td colspan="10">Nenhum contentor, SKID ou tubo a bordo. Adicione na aba <b>Contentor / Skid</b> ou <b>Material DPR</b>.</td></tr>`;
     loSelected.clear(); loUpdateBar();
     return;
   }
@@ -2818,6 +2827,7 @@ function renderLoadOut(){
     const catColors = {
       'Contentor': {bg:'#e8f5e9',fg:'#2e7d32',label:'CONT.'},
       'SKID':      {bg:'#fff8e1',fg:'#f57f17',label:'SKID'},
+      'Tubos':     {bg:'#e3f2fd',fg:'#1565c0',label:'TUBOS'},
     };
     const cc = catColors[cont.categoria] || catColors['Contentor'];
 
@@ -2830,7 +2840,7 @@ function renderLoadOut(){
             <input type="checkbox" class="lo-cb-cont" id="lo-cb-${cont.id}" data-cont="${cont.id}"
               ${selCont?'checked':''} onclick="event.stopPropagation()"
               onchange="loToggleCont(${cont.id},this.checked,this.closest('tr.lo-group-row'))"
-              title="Selecionar contentor para desembarque ou transbordo"
+              title="Selecionar para desembarque ou transbordo"
               style="width:16px;height:16px;cursor:pointer;accent-color:var(--orange);flex-shrink:0;">
             <span class="lo-group-num">${String(ci+1).padStart(2,'0')}</span>
             <span class="cat-badge" style="background:${cc.bg};color:${cc.fg};border:none;font-size:10px;padding:2px 8px;">${cc.label}</span>
@@ -2901,7 +2911,7 @@ function exportLoadOutSelecionados(tipo){
   if(loSelected.size === 0){ showToast('Nenhum item selecionado.','error'); return; }
 
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const contentores = loContentores();
+  const contentores = loCargas();
 
   // loSelected contém IDs de CONTENTORES selecionados
   const struct = contentores
@@ -2942,7 +2952,7 @@ function exportLoadOutSelecionados(tipo){
 
     if(tipo==='copy'){
       navigator.clipboard.writeText(txt)
-        .then(()=>showToast(`${struct.length} contentor(es) copiados para o clipboard!`,'success'))
+        .then(()=>showToast(`${struct.length} volume(s) copiados para o clipboard!`,'success'))
         .catch(()=>{ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('Copiado!','success'); });
     } else {
       const subject = encodeURIComponent(`Load Out ${saidas.join(' e ')} — ${config.sonda||'—'} — ${today}`);
@@ -2989,7 +2999,7 @@ function exportLoadOutSelecionados(tipo){
     const xls=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="UTF-8"><style>body{font-family:Calibri,Arial,sans-serif;}</style></head>
     <body style="padding:20px;">
-    <table style="width:100%;border-collapse:collapse;">${LO_COLS}${xlsTopo(8, `LOAD OUT — ${saidas.join(' e ').toUpperCase()}`, `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Data: <b>${today}</b> · Contentores: <b>${struct.length}</b>`)}${sections}</table>
+    <table style="width:100%;border-collapse:collapse;">${LO_COLS}${xlsTopo(8, `LOAD OUT — ${saidas.join(' e ').toUpperCase()}`, `Sonda: <b>${cfgX.sonda||'—'}</b> · Poço: <b>${cfgX.poco||'—'}</b> · Operação: <b>${cfgX.op||'—'}</b> · Data: <b>${today}</b> · Volumes: <b>${struct.length}</b>`)}${sections}</table>
     </body></html>`;
 
     const blob=new Blob([xls],{type:'application/vnd.ms-excel;charset=utf-8'});
@@ -2997,14 +3007,14 @@ function exportLoadOutSelecionados(tipo){
     link.href=URL.createObjectURL(blob);
     link.download = _xls(`LoadOut_${saidas.join('_')}`);
     link.click();
-    showToast(`Excel gerado: ${loSelected.size} contentor(es).`,'success');
+    showToast(`Excel gerado: ${loSelected.size} volume(s).`,'success');
   }
 }
 
 // ── Gerar texto plano do Load Out (para email/clipboard) ──────────────────────
 function getLoadOutText(){
   const today = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const contentores = loContentores();
+  const contentores = loCargas();
   let txt = `LOAD OUT — ${[config.sonda, config.poco].filter(Boolean).join(' / ')}\n`;
   txt += `${config.sonda||'—'} · ${config.op||'—'} · ${config.poco||''}\n`;
   txt += `Supervisor: ${config.sup||''}\n`;
@@ -3042,8 +3052,8 @@ function getLoadOutText(){
 
 // ── Enviar por email ──────────────────────────────────────────────────────────
 function sendLoadOutEmail(){
-  const contentores = loContentores();
-  if(!contentores.length){ showToast('Nenhum contentor a bordo para incluir no Load Out.','error'); return; }
+  const contentores = loCargas();
+  if(!contentores.length){ showToast('Nenhum contentor, SKID ou tubo a bordo para incluir no Load Out.','error'); return; }
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const subject = encodeURIComponent(`Load Out — ${[config.sonda, config.poco].filter(Boolean).join(' / ')} — ${today}`);
@@ -3071,8 +3081,8 @@ function copyLoadOutClipboard(){
 
 // ── Exportar Excel Load Out ───────────────────────────────────────────────────
 function exportLoadOutExcel(){
-  const contentores = loContentores();
-  if(!contentores.length){ showToast('Nenhum contentor a bordo para exportar.','error'); return; }
+  const contentores = loCargas();
+  if(!contentores.length){ showToast('Nenhum contentor, SKID ou tubo a bordo para exportar.','error'); return; }
 
   const today   = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const cfgX    = escObj(config);

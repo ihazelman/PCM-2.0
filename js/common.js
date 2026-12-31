@@ -1,7 +1,7 @@
 /**
  * PCM 2.1 — código compartilhado por login.html, home.html e index.html
  */
-const PCM_VERSION = '2.1.11'; // mudar também em todos os "?v=" das páginas
+const PCM_VERSION = '2.1.12'; // mudar também em todos os "?v=" das páginas
 
 // ─── Tema claro / escuro (aplicado antes de a página aparecer) ───────────────
 function toggleTheme(){
@@ -38,6 +38,56 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "541983140468",
   appId: "1:541983140468:web:8ff0c46c73ecb5e8823f21"
 };
+
+// ─── Login (vale só para a aba atual; ao fechá-la, é preciso entrar de novo) ──
+// Chamar e aguardar antes de usar o login em qualquer página.
+async function initAuth(){
+  if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  const auth = firebase.auth();
+  const user = await new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); });
+  // Login gravado no computador por versões anteriores à 2.1.12: descarta
+  const daAba = sessionStorage.getItem(`firebase:authUser:${FIREBASE_CONFIG.apiKey}:[DEFAULT]`);
+  if(user && !daAba) await auth.signOut();
+  else if(user && idleExpired()) await endIdle(auth); // ex.: aba restaurada pelo navegador
+  await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  watchIdle(auth);
+  // "Sair" em uma aba encerra também as outras
+  window.addEventListener('storage', e => { if(e.key === 'pcm_logout') auth.signOut(); });
+  return auth;
+}
+
+// ─── Encerramento por inatividade (contado por aba) ──────────────────────────
+const IDLE_MS = 30 * 60 * 1000;
+function idleExpired(){ return Date.now() - Number(sessionStorage.getItem('pcm_last') || 0) > IDLE_MS; }
+async function endIdle(auth){
+  document.documentElement.classList.remove('auth-ok'); // oculta a tela na hora
+  sessionStorage.clear();
+  sessionStorage.setItem('pcm_motivo', 'inativo'); // aviso exibido no login
+  await auth.signOut(); // a própria página volta para o login
+}
+function watchIdle(auth){
+  let last = 0;
+  const check = () => {
+    if(!auth.currentUser || !idleExpired()) return false;
+    endIdle(auth).catch(e => { console.error('Inatividade:', e); location.href = 'login.html'; });
+    return true;
+  };
+  const touch = () => {
+    if(Date.now() - last < 5000 || check()) return; // vencida: o clique não renova a sessão
+    last = Date.now();
+    sessionStorage.setItem('pcm_last', last);
+  };
+  touch();
+  ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(ev =>
+    window.addEventListener(ev, touch, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 15000);
+}
+
+if(typeof window !== 'undefined' && window.addEventListener){
+  // Botão Voltar: não reaproveita a página guardada em memória, verifica o login de novo
+  window.addEventListener('pageshow', e => { if(e.persisted) location.reload(); });
+}
 
 const DATA_COL = 'pcm_data';
 

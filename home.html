@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="css/styles.css?v=2.1.11">
+<link rel="stylesheet" href="css/styles.css?v=2.1.12">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/common.js?v=2.1.11"></script>
+<script src="js/common.js?v=2.1.12"></script>
 <title>PCM 2.1 — Home</title>
 <style>
+/* Nada aparece antes de o login ser confirmado */
+html:not(.auth-ok) body { display: none !important; }
+
 .ws-count {
   font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
   background: var(--navy3); color: var(--navy);
@@ -180,7 +183,7 @@
 .empty-state h3 { font-family: var(--font-ui); font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
 .empty-state p  { font-family: var(--font-ui); font-size: var(--fs-md); }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=2.1.11">
+<link rel="stylesheet" href="css/theme.css?v=2.1.12">
 </head>
 <body>
 
@@ -394,8 +397,6 @@ let isAdmin = false;
 let _currentUserUID = '';
 let _currentUserEmail = '';
 
-document.body.style.display = 'none';
-
 function showProfile(p){
   isAdmin = p.role === 'admin';
   _currentUserEmail = p.email || '';
@@ -416,7 +417,7 @@ async function denyAccess(motivo){
 }
 
 let _leaving = false;
-_fbAuth.onAuthStateChanged(async user => {
+initAuth().then(() => _fbAuth.onAuthStateChanged(async user => {
   if(_leaving) return;
   if(!user){ location.href = 'login.html'; return; }
   _currentUserUID = user.uid;
@@ -446,18 +447,19 @@ _fbAuth.onAuthStateChanged(async user => {
 
   sessionStorage.setItem('pcm_session', JSON.stringify({ email: profile.email, name: profile.name, role: profile.role, uid: user.uid }));
   showProfile(profile);
-  document.body.style.display = '';
+  document.documentElement.classList.add('auth-ok');
   render();
   try{ await syncWorkspaces(); }
   catch(e){
     console.warn('Workspaces:', e);
     showToast('Não foi possível atualizar os workspaces. Exibindo a cópia local.', 'error');
   }
-});
+})).catch(e => { console.error('Login:', e); location.href = 'login.html'; });
 
 function doLogout(){
   _fbAuth.signOut().then(() => {
     sessionStorage.clear();
+    localStorage.setItem('pcm_logout', Date.now()); // avisa as outras abas
     location.href = 'login.html';
   });
 }
